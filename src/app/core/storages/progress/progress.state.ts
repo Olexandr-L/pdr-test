@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { TestProgress } from '@app/core/interfaces/questions.interfaces';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { ProgressActions } from './progress.action';
+import { BackupActions } from '@app/core/persistence/backup.actions';
+import type { ProgressMap } from '@app/core/persistence/persisted-data';
 
 /** Key is the topic id. */
-export type ProgressStateModel = Record<number, TestProgress>;
+export type ProgressStateModel = ProgressMap;
 
 @State<ProgressStateModel>({
     name: 'progress',
@@ -34,5 +35,12 @@ export class ProgressState {
         }
         const { [categoryId]: _, ...rest } = getState();
         setState(rest);
+    }
+
+    @Action(BackupActions.Restore)
+    restore({ setState }: StateContext<ProgressStateModel>, { data }: BackupActions.Restore) {
+        if (data.progress) {
+            setState(data.progress);
+        }
     }
 }

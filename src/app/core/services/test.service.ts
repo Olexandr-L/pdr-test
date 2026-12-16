@@ -27,6 +27,13 @@ export class TestService {
     private readonly _loaded = signal(false);
     public readonly loaded = this._loaded.asReadonly();
 
+    /** The questions could not be loaded (offline, blocked request...). Saved progress is left untouched. */
+    private readonly _loadError = signal(false);
+    public readonly loadError = this._loadError.asReadonly();
+
+    /** Guards against a slow load of a previous run finishing after a new run started. */
+    private runId = 0;
+
     private _currentQuestionIndex = signal<number>(0);
     public readonly currentQuestionIndex = this._currentQuestionIndex.asReadonly();
 
@@ -108,23 +115,43 @@ export class TestService {
         this.categoryId.set(categoryId);
         this.finished = false;
         this._loaded.set(false);
+        this._loadError.set(false);
         this.questions.set([]);
         this._answers.set([]);
         this._currentQuestionIndex.set(0);
 
-        this.store.dispatch(new QuestionsActions.Load()).subscribe(() => {
-            if (this.restoreProgress()) {
+        const run = ++this.runId;
+
+        this.store.dispatch(new QuestionsActions.Load()).subscribe({
+            next: () => {
+                if (run !== this.runId) {
+                    return;
+                }
+
+                // Without the questions, starting over would hide (and later overwrite) the saved progress.
+                if (this.questionsMissing(categoryId)) {
+                    this._loadError.set(true);
+                    return;
+                }
+
+                if (this.restoreProgress()) {
+                    this._loaded.set(true);
+                    return;
+                }
+
+                const questions = this.selectQuestions(mode, categoryId);
+
+                this._answers.set(
+                    Array.from({ length: questions.length }, () => ({} as UserAnswer))
+                );
+                this.questions.set(questions);
                 this._loaded.set(true);
-                return;
-            }
-
-            const questions = this.selectQuestions(mode, categoryId);
-
-            this._answers.set(
-                Array.from({ length: questions.length }, () => ({} as UserAnswer))
-            );
-            this.questions.set(questions);
-            this._loaded.set(true);
+            },
+            error: () => {
+                if (run === this.runId) {
+                    this._loadError.set(true);
+                }
+            },
         });
     }
 
@@ -134,8 +161,6 @@ export class TestService {
         }
         this.finished = true;
 
-        this.clearProgress();
-
         const testData = this.getTestData();
 
         if (!testData.questions.length) {
@@ -143,8 +168,10 @@ export class TestService {
             return;
         }
 
+        // The result is saved first: the progress is removed only once it is in the history.
         this.store.dispatch(new TestsActions.Save(testData)).subscribe(() => {
-            this.router.navigateByUrl(`/result/${testData.id}`)
+            this.clearProgress();
+            this.router.navigateByUrl(`/result/${testData.id}`);
         });
     }
 
@@ -185,9 +212,9 @@ export class TestService {
             return;
         }
 
-        // Until there is at least one answer, there is nothing to save (and nothing to resume).
+        // Until there is at least one answer, there is nothing to save. Earlier progress is not
+        // removed here: it is replaced only by a run that has answers, or removed on finishing.
         if (!this._answers().some(isAnswered)) {
-            this.clearProgress();
             return;
         }
 
@@ -250,8 +277,9 @@ export class TestService {
         questions.push(...added);
         answers.push(...added.map(() => ({} as UserAnswer)));
 
+        // Nothing usable (the saved questions are gone from the database): start over, but keep the
+        // saved record; it is replaced with the first answer, and a backup is made before that.
         if (!answers.some(isAnswered)) {
-            this.clearProgress();
             return false;
         }
 
@@ -260,6 +288,15 @@ export class TestService {
         this._currentQuestionIndex.set(currentQuestionIndex);
 
         return true;
+    }
+
+    /** The topic of this run (or, without a topic, every topic) failed to load. */
+    private questionsMissing(categoryId?: number): boolean {
+        const questions =
+            categoryId === undefined
+                ? this.store.selectSnapshot(QuestionsState.getAll)
+                : this.store.selectSnapshot(QuestionsState.getByCategory(categoryId));
+        return questions.length === 0;
     }
 
     private selectQuestions(mode: TestMode, categoryId?: number): QuestionWithCategory[] {

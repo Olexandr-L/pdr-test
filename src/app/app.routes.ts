@@ -65,6 +65,11 @@ export const routes: Routes = [
         data: breadcrumbs(() => [{ label: RESULT_LIST.label }]),
     },
     {
+        path: 'backup',
+        loadComponent: () => import('./pages/backup/backup.component').then((m) => m.BackupComponent),
+        data: breadcrumbs(() => [{ label: 'Резервні копії' }]),
+    },
+    {
         path: 'result/:id',
         component: ResultComponent,
         data: breadcrumbs((params) => [RESULT_LIST, { label: `Результат від ${resultDate(params)}` }]),

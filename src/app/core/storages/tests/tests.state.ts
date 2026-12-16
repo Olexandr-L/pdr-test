@@ -3,6 +3,7 @@ import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { TestsActions } from './tests.action';
 import { getMistakeRefs } from '@app/core/utils/test.utils';
+import { BackupActions } from '@app/core/persistence/backup.actions';
 
 @State<TestData[]>({
     name: 'tests',
@@ -30,5 +31,12 @@ export class TestsState {
     @Action(TestsActions.Save)
     saveTest({ getState, setState }: StateContext<TestData[]>, { test }: TestsActions.Save) {
         setState([...getState(), test]);
+    }
+
+    @Action(BackupActions.Restore)
+    restore({ setState }: StateContext<TestData[]>, { data }: BackupActions.Restore) {
+        if (data.tests) {
+            setState(data.tests);
+        }
     }
 }

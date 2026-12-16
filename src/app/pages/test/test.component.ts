@@ -35,7 +35,13 @@ export class TestComponent implements OnInit {
 	public readonly currentAnswer = this.testService.currentAnswer;
 	public readonly answers = this.testService.answers;
 
+	public readonly loadError = this.testService.loadError;
+
 	ngOnInit() {
+		this.start();
+	}
+
+	public start() {
 		const mode: TestMode = this.activatedRoute.snapshot.data['mode'];
 		const id = this.activatedRoute.snapshot.params['id'];
 

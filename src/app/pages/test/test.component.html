@@ -28,4 +28,11 @@
             <a matButton="outlined" routerLink="/">На головну</a>
         </div>
     }
+} @else if (loadError()) {
+    <div class="empty">
+        <p>Не вдалося завантажити питання. Перевірте інтернет і спробуйте ще раз.</p>
+        <p>Збережений прогрес не змінено.</p>
+        <button matButton="filled" (click)="start()">Спробувати ще раз</button>
+        <a matButton="outlined" routerLink="/">На головну</a>
+    </div>
 }

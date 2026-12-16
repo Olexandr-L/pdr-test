@@ -4,6 +4,7 @@ import { QuestionsService } from '@app/core/services/questions.service';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { QuestionsActions } from './questions.action';
 import { of, tap } from 'rxjs';
+import { categories } from '@app/core/maps/categories.map';
 
 const questionKey = (categoryId: number, questionId: number) => `${categoryId}:${questionId}`;
 
@@ -34,12 +35,22 @@ export class QuestionsState {
         });
     }
 
+    /** Loads only the topics that are not loaded yet, so a topic that failed earlier is retried. */
     @Action(QuestionsActions.Load)
     loadQuestions({ getState, setState }: StateContext<QuestionWithCategory[]>) {
-        if (getState().length > 0) {
+        const loaded = new Set(getState().map((question) => question.category));
+        const missing = categories.filter(({ id }) => !loaded.has(id));
+
+        if (!missing.length) {
             return of(null);
         }
 
-        return this.questionsService.loadQuestions().pipe(tap(setState));
+        return this.questionsService.loadQuestions(missing).pipe(
+            tap((questions) => {
+                // Another Load may have finished meanwhile: do not add a topic twice.
+                const present = new Set(getState().map((question) => question.category));
+                setState([...getState(), ...questions.filter((question) => !present.has(question.category))]);
+            }),
+        );
     }
 }
