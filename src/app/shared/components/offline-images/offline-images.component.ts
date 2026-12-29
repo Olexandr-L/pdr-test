@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { OfflineImagesService } from '@app/core/services/offline-images.service';
 
-/** Downloads the pictures of all questions for use without internet. The download goes on after it is closed. */
+/** Downloads the pictures of all questions and signs for use without internet. The download goes on after it is closed. */
 @Component({
     selector: 'app-offline-images',
     imports: [MatButtonModule],
@@ -17,7 +17,7 @@ import { OfflineImagesService } from '@app/core/services/offline-images.service'
                 } @else if (images.saved() === null) {
                     <p>Перевіряю, що вже збережено…</p>
                 } @else if (images.complete()) {
-                    <p>Усі картинки до питань збережено на цьому пристрої.</p>
+                    <p>Усі картинки збережено на цьому пристрої.</p>
                 } @else {
                     @if (images.failed()) {
                         <p class="failed" role="alert">Завантажилось не все. Перевір інтернет і вільне місце на пристрої.</p>
@@ -26,7 +26,7 @@ import { OfflineImagesService } from '@app/core/services/offline-images.service'
                         @if (images.saved()) {
                             Збережено {{ images.saved() }} з {{ images.total() }}, лишилося приблизно {{ images.leftMb() }} МБ.
                         } @else {
-                            Щоб іспит і теми працювали без інтернету, приблизно {{ images.leftMb() }} МБ.
+                            Щоб іспит, теми й знаки в правилах працювали без інтернету, приблизно {{ images.leftMb() }} МБ.
                         }
                     </p>
                     <button matButton="tonal" (click)="images.download()">

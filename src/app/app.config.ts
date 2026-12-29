@@ -49,7 +49,7 @@ export const appConfig: ApplicationConfig = {
         ),
         provideAppInitializer(() => inject(CloudSyncService).init()),
         provideHttpClient(),
-        // The app and the texts are saved on the device, question pictures as they are viewed: see ngsw-config.json.
+        // The app and the texts are saved on the device, pictures as they are viewed: see ngsw-config.json.
         provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() }),
         {
             provide: LOCALE_ID,

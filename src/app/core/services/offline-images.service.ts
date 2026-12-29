@@ -3,22 +3,25 @@ import { Store } from '@ngxs/store';
 import { firstValueFrom } from 'rxjs';
 import { QuestionsActions } from '../storages/questions/questions.action';
 import { QuestionsState } from '../storages/questions/questions.state';
+import { ActsService } from './acts.service';
 import { questionImage } from '../utils/image.utils';
 
-/** Size of src/assets/images, to say roughly how much is left to download. */
-const TOTAL_MB = 36;
+/** Size of all the pictures in src/assets, to say roughly how much is left to download. */
+const TOTAL_MB = 39;
 
 const PARALLEL = 6;
 /** One broken picture is skipped; this many failures in a row mean there is no internet (or no space). */
 const MAX_FAILURES_IN_A_ROW = 6;
 
 /**
- * Saves the pictures of all questions on the device. The service worker keeps every picture that was
- * requested through it (the "question-images" group in ngsw-config.json), so requesting them is enough.
+ * Saves the pictures of all questions and of the signs in the rules on the device. The service worker keeps
+ * every picture that was requested through it (the "images" group in ngsw-config.json), so requesting them
+ * is enough. They are not a part of its own installation: it stops at the first file that fails.
  */
 @Injectable({ providedIn: 'root' })
 export class OfflineImagesService {
     private readonly store = inject(Store);
+    private readonly acts = inject(ActsService);
 
     private readonly urls = signal<string[]>([]);
     /** null until it is known. */
@@ -114,10 +117,13 @@ export class OfflineImagesService {
     /** Addresses of the pictures that are not saved yet; updates the numbers. */
     private async missing(): Promise<string[]> {
         await firstValueFrom(this.store.dispatch(new QuestionsActions.Load()), { defaultValue: undefined });
-        const urls = this.store
-            .selectSnapshot(QuestionsState.getAll)
-            .flatMap((question) => questionImage(question) ?? [])
-            .map((url) => new URL(url, document.baseURI).href);
+        const texts = await firstValueFrom(this.acts.loadAll());
+        const images = [
+            ...this.store.selectSnapshot(QuestionsState.getAll).flatMap((question) => questionImage(question) ?? []),
+            ...texts.flatMap(({ text }) => text?.blocks ?? []).flatMap(({ images }) => images?.map(({ src }) => src) ?? []),
+        ];
+        // Some signs are shown with the picture of a question.
+        const urls = [...new Set(images.map((url) => new URL(url, document.baseURI).href))];
 
         const cached = new Set<string>();
         for (const name of await caches.keys()) {

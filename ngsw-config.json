@@ -13,15 +13,15 @@
       "name": "texts",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/assets/questions/**", "/assets/rules/**", "/assets/acts/**"]
+        "files": ["/assets/questions/**", "/assets/rules/**", "/assets/acts/*.json"]
       }
     },
     {
-      "name": "question-images",
+      "name": "images",
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/images/**"]
+        "files": ["/assets/images/**", "/assets/acts/images/**"]
       }
     },
     {
