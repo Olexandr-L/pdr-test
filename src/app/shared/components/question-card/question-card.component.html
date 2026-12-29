@@ -5,7 +5,7 @@
         @if (imageSrc(); as src) {
             @if (failedImage() === src) {
                 <div class="no-image" role="alert">
-                    <p>Картинка не завантажилась. Без інтернету видно лише ті, що вже відкривались.</p>
+                    <p>Картинка не завантажилась. Без інтернету видно лише збережені: завантажити всі можна в меню з хмаринкою на головній.</p>
                     <button matButton="outlined" (click)="failedImage.set(null)">Спробувати ще раз</button>
                 </div>
             } @else {

@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { CLOUD_STATUS_LABELS, CloudSyncService } from '@app/core/cloud/cloud-sync.service';
 import { Theme, ThemeService } from '@app/core/theme/theme.service';
 import { IconComponent } from '../icon/icon.component';
+import { OfflineImagesComponent } from '../offline-images/offline-images.component';
 
 const THEMES: { value: Theme; label: string }[] = [
     { value: 'auto', label: 'Авто' },
@@ -10,10 +11,10 @@ const THEMES: { value: Theme; label: string }[] = [
     { value: 'dark', label: 'Темне' },
 ];
 
-/** Header button with the cloud state; opens a panel with the account, sync and the theme. */
+/** Header button with the cloud state; opens a panel with the account, sync, pictures for offline use and the theme. */
 @Component({
     selector: 'app-account-menu',
-    imports: [IconComponent, MatButtonModule],
+    imports: [IconComponent, MatButtonModule, OfflineImagesComponent],
     host: {
         '(document:click)': 'onDocumentClick($event)',
         '(keydown.escape)': 'close()',
@@ -63,6 +64,8 @@ const THEMES: { value: Theme; label: string }[] = [
                             (click)="cloud.signIn()">Увійти через Google</button>
                     </div>
                 }
+
+                <app-offline-images />
 
                 <fieldset>
                     <legend>Оформлення</legend>
@@ -116,6 +119,8 @@ const THEMES: { value: Theme; label: string }[] = [
             z-index: 20;
             width: min(300px, calc(100vw - 2 * var(--app-gutter)));
             box-sizing: border-box;
+            max-height: calc(100dvh - 90px);
+            overflow-y: auto;
             padding: 18px;
             border: 1px solid var(--app-line);
             border-radius: 16px;

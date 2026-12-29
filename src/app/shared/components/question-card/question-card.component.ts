@@ -18,6 +18,7 @@ import {
     QuestionWithCategory,
     UserAnswer,
 } from '@app/core/interfaces/questions.interfaces';
+import { questionImage } from '@app/core/utils/image.utils';
 import { isAnswered } from '@app/core/utils/test.utils';
 import { AnswerOptionComponent, AnswerOptionView } from '../answer-option/answer-option.component';
 import { ExplanationComponent } from '../explanation/explanation.component';
@@ -62,7 +63,7 @@ export class QuestionCardComponent {
 
     public readonly imageSrc = computed(() => {
         const question = this.question();
-        return question?.image ? `./assets/images/${question.category}/${question.id}.jpg` : null;
+        return question && questionImage(question);
     });
 
     /** The picture that could not be loaded, usually without internet. */
