@@ -3,16 +3,20 @@ import { answerTimes } from './answer-history.utils';
 import { startOfDay } from './review.utils';
 import { isAnswered } from './test.utils';
 
-/** Starts of the days with at least one answer, in any mode. */
-export function studyDays({ tests, progress, answers }: PersistedData): Set<number> {
-    const times = [
+/** When the answers were given, in any mode; the same answer may be there twice. */
+export function studyTimes({ tests, progress, answers }: PersistedData): number[] {
+    return [
         ...tests.flatMap((test) => test.answers.filter(isAnswered).map(({ answeredAt }) => answeredAt ?? test.id)),
         ...Object.values(progress).flatMap((run) =>
             run.answers.filter(isAnswered).map(({ answeredAt }) => answeredAt ?? run.updatedAt),
         ),
         ...Object.values(answers).flatMap(answerTimes),
     ];
-    return new Set(times.map((time) => startOfDay(time)));
+}
+
+/** Starts of the days with at least one answer. */
+export function studyDays(data: PersistedData): Set<number> {
+    return new Set(studyTimes(data).map((time) => startOfDay(time)));
 }
 
 export interface StreakDay {

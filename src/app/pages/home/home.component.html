@@ -1,4 +1,5 @@
 <h1 class="page-title">Привіт, Марінусько-красотусько!</h1>
+<p class="warm">{{ warmWords() }}</p>
 <p class="page-lead">{{ lead() }}</p>
 
 <div class="grid">
@@ -35,6 +36,15 @@
 
     <app-streak class="wide" [streak]="streak()" />
     <app-readiness class="wide" [readiness]="readiness()" />
+
+    <a class="tile wide" routerLink="/achievements">
+        <app-icon name="trophy" />
+        <span class="text">
+            <span class="label">Досягнення</span>
+            <span class="hint">{{ achievements().hint }}</span>
+        </span>
+        <span class="number">{{ achievements().earned }}<small>/{{ achievements().total }}</small></span>
+    </a>
 
     @if (current(); as topic) {
         <a class="tile wide" [routerLink]="['/category', topic.id]">

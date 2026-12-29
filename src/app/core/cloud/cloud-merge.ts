@@ -1,6 +1,6 @@
 import type { AnswerRecord, TestData, TestProgress } from '../interfaces/questions.interfaces';
 import { answerKey, type AnswerMap, type PersistedData, type ProgressMap } from '../persistence/persisted-data';
-import { keepHistory } from '../utils/answer-history.utils';
+import { mergeRecords } from '../utils/answer-history.utils';
 
 /** A finished (or removed) topic run: kept in the cloud so other devices drop their copy too. */
 export interface ProgressTombstone {
@@ -33,7 +33,7 @@ function finishedTopics(tests: TestData[]): Map<number, number> {
  * Topic progress: the newer record wins (by updatedAt); a newer tombstone removes the local run,
  * and a run that was finished later is not brought back.
  * Answer log: the newer answer to a question wins (by answeredAt), with its repetition schedule;
- * the days of both and the first try are kept.
+ * the days of both and the first try are kept, and so is the later "Я вгадала" mark of the same answer.
  * Returns null when nothing changes.
  */
 export function mergeCloudIntoLocal(
@@ -74,7 +74,7 @@ export function mergeCloudIntoLocal(
         // The same answer without the schedule: it was saved by an earlier version of the app.
         const completes = mine?.answeredAt === remote.answeredAt && mine.reviewAt === undefined && remote.reviewAt !== undefined;
         const takeRemote = !mine || mine.answeredAt < remote.answeredAt || completes;
-        const merged = takeRemote ? keepHistory(remote, mine) : keepHistory(mine, remote);
+        const merged = takeRemote ? mergeRecords(remote, mine) : mergeRecords(mine, remote);
         if (merged !== mine) {
             answers[key] = merged;
             answersChanged = true;
@@ -134,8 +134,8 @@ export function pendingPushes(
             return (
                 !remote ||
                 remote.answeredAt < mine.answeredAt ||
-                // The same answer, but this device knows more about the earlier ones.
-                (remote.answeredAt === mine.answeredAt && keepHistory(remote, mine) !== remote)
+                // The same answer, but this device knows more: about the earlier ones, or that it was a guess.
+                (remote.answeredAt === mine.answeredAt && mergeRecords(remote, mine) !== remote)
             );
         })
         .map(([, mine]) => mine);

@@ -4,14 +4,20 @@ import { RouterLink } from '@angular/router';
 import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { categories } from '@app/core/maps/categories.map';
 import { selectMistakes } from '@app/core/storages/answers/answers.state';
+import { selectAchievements } from '@app/core/storages/learning.selectors';
+import { TestsState } from '@app/core/storages/tests/tests.state';
+import { earnedSince } from '@app/core/utils/achievements.utils';
+import { ACHIEVEMENT_WORDS } from '@app/core/warm-words/achievement-words';
+import { resultWords } from '@app/core/warm-words/result-words';
 import { answerMark, maxMistakes, summarizeTest, TEST_MODE_LABELS } from '@app/core/utils/test.utils';
 import { countMistakesText } from '@app/core/utils/text.utils';
+import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { RoadLineComponent } from '@app/shared/components/road-line/road-line.component';
 import { Store } from '@ngxs/store';
 
 @Component({
     selector: 'app-summary',
-    imports: [MatButtonModule, RouterLink, RoadLineComponent],
+    imports: [IconComponent, MatButtonModule, RouterLink, RoadLineComponent],
     templateUrl: './summary.component.html',
     styleUrl: './summary.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +25,15 @@ import { Store } from '@ngxs/store';
 export class SummaryComponent {
     public readonly test = input.required<TestData>();
 
-    private readonly mistakes = inject(Store).selectSignal(selectMistakes);
+    private readonly store = inject(Store);
+    private readonly mistakes = this.store.selectSignal(selectMistakes);
+    private readonly tests = this.store.selectSignal(TestsState.getAllTests);
+    private readonly achievements = this.store.selectSignal(selectAchievements);
+
+    public readonly words = computed(() => resultWords(this.test()));
+    protected readonly achievementWords = ACHIEVEMENT_WORDS;
+    /** New since the previous result. */
+    public readonly earned = computed(() => earnedSince(this.achievements(), this.test(), this.tests()));
 
     public readonly summary = computed(() => summarizeTest(this.test()));
     public readonly marks = computed(() => this.test().answers.map(answerMark));

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideStore, Store } from '@ngxs/store';
-import type { TestData } from '../interfaces/questions.interfaces';
+import type { AnswerRecord, TestData } from '../interfaces/questions.interfaces';
+import { AnswersActions } from '../storages/answers/answers.action';
 import { AnswersState } from '../storages/answers/answers.state';
 import { ProgressState } from '../storages/progress/progress.state';
 import { TestsActions } from '../storages/tests/tests.action';
@@ -10,9 +11,10 @@ import type { CloudUser, SnapshotInfo } from './firebase-client';
 
 type Next = (info: SnapshotInfo<unknown>) => void;
 
-/** The cloud in memory; only the results are kept. */
+/** The cloud in memory; only the results and the answers are kept. */
 class FakeCloud implements CloudApi {
     private readonly tests = new Map<string, Map<number, TestData>>();
+    private readonly answers = new Map<string, AnswerRecord>();
     private listeners: { uid: string; name: string; next: Next; error: (e: unknown) => void }[] = [];
     private userChanged: (user: CloudUser | null) => void = () => {};
 
@@ -27,6 +29,14 @@ class FakeCloud implements CloudApi {
     public add(uid: string, test: TestData) {
         this.of(uid).set(test.id, test);
         this.listeners.filter((item) => item.uid === uid).forEach((item) => this.emit(item));
+    }
+
+    public answer = () => this.answers.get('1:1');
+
+    /** As if another device wrote it. */
+    public setAnswer(answer: AnswerRecord) {
+        this.answers.set(`${answer.categoryId}:${answer.questionId}`, answer);
+        this.listeners.filter(({ name }) => name === 'answers').forEach((item) => this.emit(item));
     }
 
     public breakListeners(code: string) {
@@ -44,8 +54,9 @@ class FakeCloud implements CloudApi {
     public watchTests = (uid: string, next: Next, error: (e: unknown) => void) => this.watch(uid, 'tests', next, error);
     public watchProgress = (uid: string, next: Next, error: (e: unknown) => void) => this.watch(uid, 'progress', next, error);
     public watchAnswers = (uid: string, next: Next, error: (e: unknown) => void) => this.watch(uid, 'answers', next, error);
-    public async write(uid: string, tests: TestData[]) {
+    public async write(uid: string, tests: TestData[], _: unknown, answers: AnswerRecord[] = []) {
         tests.forEach((test) => this.add(uid, test));
+        answers.forEach((answer) => this.setAnswer(answer));
     }
 
     private of(uid: string) {
@@ -62,7 +73,8 @@ class FakeCloud implements CloudApi {
     }
 
     private emit({ uid, name, next }: { uid: string; name: string; next: Next }) {
-        next({ items: name === 'tests' ? [...this.of(uid).values()] : [], fromCache: false, hasPendingWrites: false });
+        const items = name === 'tests' ? [...this.of(uid).values()] : name === 'answers' ? [...this.answers.values()] : [];
+        next({ items, fromCache: false, hasPendingWrites: false });
     }
 }
 
@@ -171,6 +183,25 @@ describe('CloudSyncService', () => {
         expect(service.error()).toBeNull();
         expect(localIds()).toEqual([1, 2, 3]);
         expect(cloud.ids('A').sort()).toEqual([1, 2, 3]);
+    });
+
+    it('takes "Я вгадала" to another device and back', async () => {
+        const answer: AnswerRecord = { categoryId: 1, questionId: 1, isCorrect: true, answeredAt: 5 };
+        const local = () => store.selectSnapshot(AnswersState.getAll)['1:1'];
+        await login('A');
+        store.dispatch(new AnswersActions.Record(answer));
+        await settle();
+        expect(cloud.answer()).toEqual(answer);
+
+        store.dispatch(new AnswersActions.MarkGuess(answer, true));
+        await settle();
+        expect(cloud.answer()).toMatchObject({ guessed: true });
+
+        cloud.setAnswer({ ...answer, guessed: false, guessedAt: local().guessedAt! + 1 });
+        await settle();
+        expect(local().guessed).toBe(false);
+        expect(cloud.answer()?.guessed).toBe(false);
+        expect(service.status()).toBe('synced');
     });
 
     it('does not restart a broken session after signing out', async () => {

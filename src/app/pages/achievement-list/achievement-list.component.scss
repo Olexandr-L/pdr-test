@@ -1,0 +1,100 @@
+:host {
+    display: block;
+}
+
+.back {
+    --icon-size: 20px;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: -12px;
+    border-radius: 8px;
+    color: var(--app-ink-soft);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--app-ink);
+    }
+}
+
+h2 {
+    margin: 28px 0 12px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+li {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--app-line);
+    border-radius: 16px;
+
+    &.earned {
+        background: var(--app-surface);
+    }
+}
+
+.badge {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--app-surface-dim);
+    color: var(--app-ink-soft);
+
+    .earned & {
+        background: var(--app-hero);
+        color: #fff;
+    }
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+h3 {
+    font: 800 16px/1.35 'Manrope', sans-serif;
+}
+
+p {
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--app-ink-soft);
+}
+
+.words {
+    color: var(--app-ink);
+}
+
+.meter {
+    display: block;
+    height: 6px;
+    margin: 10px 0 6px;
+    border-radius: 3px;
+    background: var(--app-surface-dim);
+    overflow: hidden;
+
+    span {
+        display: block;
+        height: 100%;
+        background: var(--mat-sys-primary);
+    }
+}

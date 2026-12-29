@@ -75,6 +75,12 @@ export const routes: Routes = [
         title: 'Результат',
     },
     {
+        path: 'achievements',
+        loadComponent: () =>
+            import('./pages/achievement-list/achievement-list.component').then((m) => m.AchievementListComponent),
+        title: 'Досягнення',
+    },
+    {
         // Unknown or removed pages (e.g. the former "/backup") open the home page instead of a blank one.
         path: '**',
         redirectTo: '',

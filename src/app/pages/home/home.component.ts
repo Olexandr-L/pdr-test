@@ -15,6 +15,9 @@ import { categories } from '@app/core/maps/categories.map';
 import { getReadiness } from '@app/core/utils/readiness.utils';
 import { planDay, startOfDay } from '@app/core/utils/review.utils';
 import { getStreak, studyDays } from '@app/core/utils/streak.utils';
+import { nextAchievement, progressText } from '@app/core/utils/achievements.utils';
+import { dailyWords } from '@app/core/warm-words/daily-words';
+import { selectAchievements, selectAllQuestions, selectLearningData } from '@app/core/storages/learning.selectors';
 import { AnswersState, selectMistakes } from '@app/core/storages/answers/answers.state';
 import { ProgressState } from '@app/core/storages/progress/progress.state';
 import { QuestionsActions } from '@app/core/storages/questions/questions.action';
@@ -75,16 +78,30 @@ export class HomeComponent {
     };
   });
 
-  private readonly data = computed(() => ({ tests: this.tests(), progress: this.progress(), answers: this.answers() }));
+  private readonly data = this.store.selectSignal(selectLearningData);
+  private readonly allQuestions = this.store.selectSignal(selectAllQuestions);
 
   private readonly days = computed(() => studyDays(this.data()));
   public readonly streak = computed(() => getStreak(this.days(), this.now()));
 
   /** Null until every topic is loaded: without some of them the estimate would be wrong. */
   public readonly readiness = computed(() => {
-    const questions = this.questions();
-    const loaded = new Set(questions.map(({ category }) => category));
-    return loaded.size === categories.length ? getReadiness(questions, this.data()) : null;
+    const questions = this.allQuestions();
+    return questions && getReadiness(questions, this.data());
+  });
+
+  public readonly warmWords = computed(() => dailyWords(this.now()));
+
+  private readonly allAchievements = this.store.selectSignal(selectAchievements);
+  public readonly achievements = computed(() => {
+    const all = this.allAchievements();
+    const next = nextAchievement(all);
+    const progress = next && progressText(next);
+    return {
+      earned: all.filter(({ earnedAt }) => earnedAt !== null).length,
+      total: all.length,
+      hint: next ? `Далі: «${next.title}»${progress ? `. ${progress}` : ''}` : 'Усе зібрано. Марінусько, ти зірка 🌟',
+    };
   });
 
   /** The latest full exam (not a topic one). */

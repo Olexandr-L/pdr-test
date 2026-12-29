@@ -103,6 +103,14 @@
     }
 }
 
+.verdict-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
 .verdict {
     // Leaves room for the first lines of the text above the action bar.
     scroll-margin-bottom: 190px;

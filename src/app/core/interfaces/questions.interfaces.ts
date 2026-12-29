@@ -49,6 +49,10 @@ export interface AnswerRecord {
     /** The first answer, once there is a later one: it tells how well new questions are answered. */
     firstAt?: number;
     firstCorrect?: boolean;
+    /** "Я вгадала": the answer is correct, but the question has to be repeated like a mistake. */
+    guessed?: boolean;
+    /** When `guessed` was last changed: between two copies of the same answer, the later change wins. */
+    guessedAt?: number;
 }
 
 export type TestMode = 'exam' | 'categoryExam' | 'learning' | 'mistakes' | 'daily';

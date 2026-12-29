@@ -95,6 +95,36 @@ describe('TestService', () => {
         expect(record).toMatchObject({ isCorrect: true, earlierAt: [1], firstAt: 1, firstCorrect: false });
     });
 
+    it('marks only the latest correct answer as a guess, and the next answer has no mark', () => {
+        bank = [question(1, 1)];
+        const record = () => store.selectSnapshot(AnswersState.getAll)['1:1'];
+        const mark = (answeredAt: number, guessed = true) =>
+            store.dispatch(new AnswersActions.MarkGuess({ categoryId: 1, questionId: 1, answeredAt }, guessed));
+
+        recordMistake(1);
+        mark(1);
+        expect(record().guessed).toBeUndefined();
+
+        service.startTest('mistakes');
+        service.setAnswer(1);
+        const { answeredAt } = record();
+        mark(1);
+        expect(record().guessed).toBeUndefined();
+        mark(answeredAt);
+        const marked = record();
+        expect(marked).toMatchObject({ guessed: true, isCorrect: true });
+        mark(answeredAt, false);
+        expect(record().guessed).toBe(false);
+        expect(record().guessedAt).toBeGreaterThan(marked.guessedAt!);
+        mark(answeredAt);
+
+        service.startTest('learning', 1);
+        service.setAnswer(1);
+        expect(record().guessed).toBeUndefined();
+        // Learned as after a mistake: it still comes back.
+        expect(record().reviewStep).toBe(0);
+    });
+
     it('goes on with an unfinished topic from the same question', () => {
         bank = Array.from({ length: 5 }, (_, index) => question(1, index + 1));
         service.startTest('learning', 1);

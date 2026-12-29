@@ -30,7 +30,12 @@
 
         @if (showExplanation()) {
             <div class="explanation" [class.is-incorrect]="!answer()?.isCorrect">
-                <h3 #verdict class="verdict">{{ status() }}</h3>
+                <div class="verdict-row">
+                    <h3 #verdict class="verdict">{{ status() }}</h3>
+                    @if (answer(); as given) {
+                        <app-guess-button [answer]="given" />
+                    }
+                </div>
                 <app-explanation [question]="question" />
             </div>
         }

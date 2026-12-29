@@ -1,13 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { categories } from '@app/core/maps/categories.map';
-import type { Readiness } from '@app/core/utils/readiness.utils';
+import { toPercent, type Readiness } from '@app/core/utils/readiness.utils';
 import { EXAM_SIZE } from '@app/core/utils/test.utils';
 import { count } from '@app/core/utils/text.utils';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
-
-/** It is an estimate: never promise that the exam will certainly be passed or failed. */
-const toPercent = (chance: number) => Math.min(99, Math.max(1, Math.round(chance * 100)));
 
 function missingText(missing: number, missingIn: string[], blocksCount: number): string {
     const text = `Для оцінки дай відповідь ще на ${count(missing, 'нове питання', 'нові питання', 'нових питань')}`;

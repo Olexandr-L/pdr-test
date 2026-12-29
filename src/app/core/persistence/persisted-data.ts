@@ -120,6 +120,11 @@ export function sanitizeAnswerLog(value: unknown): AnswerMap {
                     firstAt: record['firstAt'],
                     firstCorrect: record['firstCorrect'],
                 }),
+            ...(isNumber(record['guessedAt']) &&
+                typeof record['guessed'] === 'boolean' && {
+                    guessed: record['guessed'],
+                    guessedAt: record['guessedAt'],
+                }),
         };
         const key = answerKey(answer.categoryId, answer.questionId);
         if (!result[key] || result[key].answeredAt < answer.answeredAt) {

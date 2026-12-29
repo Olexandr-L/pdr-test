@@ -34,6 +34,18 @@ export class AnswersState {
         setState({ ...getState(), [key]: answer });
     }
 
+    @Action(AnswersActions.MarkGuess)
+    markGuess({ getState, setState }: StateContext<AnswerMap>, { answer, guessed }: AnswersActions.MarkGuess) {
+        const key = answerKey(answer.categoryId, answer.questionId);
+        const current = getState()[key];
+        if (!current?.isCorrect || current.answeredAt !== answer.answeredAt) {
+            return;
+        }
+        // Later than the previous change even if the clock was set back.
+        const guessedAt = Math.max(Date.now(), (current.guessedAt ?? 0) + 1);
+        setState({ ...getState(), [key]: { ...current, guessed, guessedAt } });
+    }
+
     @Action([CloudActions.Merge, PersistedDataActions.Replace])
     merge({ setState }: StateContext<AnswerMap>, { data }: CloudActions.Merge | PersistedDataActions.Replace) {
         if (data.answers) {

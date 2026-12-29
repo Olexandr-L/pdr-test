@@ -2,10 +2,23 @@
     display: block;
 }
 
+.charts {
+    display: grid;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.list-title {
+    margin-top: 28px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
 ul {
     display: grid;
     gap: 12px;
-    margin: 24px 0 0;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
 }

@@ -22,6 +22,7 @@ import { questionImage } from '@app/core/utils/image.utils';
 import { isAnswered } from '@app/core/utils/test.utils';
 import { AnswerOptionComponent, AnswerOptionView } from '../answer-option/answer-option.component';
 import { ExplanationComponent } from '../explanation/explanation.component';
+import { GuessButtonComponent } from '../guess-button/guess-button.component';
 import { IconComponent } from '../icon/icon.component';
 import { ImageDialogComponent } from '../image-dialog/image-dialog.component';
 
@@ -29,7 +30,7 @@ const OPTION_KEYS: QuestionOptionsKeys[] = ['1', '2', '3', '4', '5'];
 
 @Component({
     selector: 'app-question-card',
-    imports: [AnswerOptionComponent, ExplanationComponent, IconComponent, MatButtonModule],
+    imports: [AnswerOptionComponent, ExplanationComponent, GuessButtonComponent, IconComponent, MatButtonModule],
     templateUrl: './question-card.component.html',
     styleUrl: './question-card.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

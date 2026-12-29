@@ -1,0 +1,51 @@
+<a class="back" routerLink="/"><app-icon name="arrow-left" />Головна</a>
+
+<h1 class="page-title">Досягнення</h1>
+<p class="page-lead">
+    @if (!earned().length) {
+        Перше вже зовсім поруч, Марінусько 🌷
+    } @else if (ahead().length) {
+        Зібрано {{ earned().length }} з {{ total() }}
+    } @else {
+        Усе зібрано. Марінусько, ти зірка 🌟
+    }
+</p>
+
+@if (earned().length) {
+    <section>
+        <h2>Уже твої</h2>
+        <ul>
+            @for (item of earned(); track item.id) {
+                <li class="earned">
+                    <span class="badge"><app-icon [name]="item.icon" /></span>
+                    <div class="text">
+                        <h3>{{ item.title }}</h3>
+                        <p class="words">{{ words[item.id] }}</p>
+                        <p>{{ item.earnedAt | date: 'd MMMM y' }}</p>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (ahead().length) {
+    <section>
+        <h2>Попереду</h2>
+        <ul>
+            @for (item of ahead(); track item.id) {
+                <li>
+                    <span class="badge"><app-icon [name]="item.icon" /></span>
+                    <div class="text">
+                        <h3>{{ item.title }}</h3>
+                        <p>{{ item.condition }}</p>
+                        @if (item.progress) {
+                            <span class="meter" aria-hidden="true"><span [style.width.%]="item.percent"></span></span>
+                            <p>{{ item.progress }}</p>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}

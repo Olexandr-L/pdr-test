@@ -1,0 +1,101 @@
+:host {
+    // Not red and green: they look the same to some people, and a failed exam is nothing to shout about.
+    --passed: var(--app-good);
+    --failed: var(--app-line-strong);
+
+    display: block;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--app-line);
+    border-radius: 16px;
+    background: var(--app-surface);
+}
+
+h2 {
+    font: inherit;
+    font-weight: 800;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--app-ink-soft);
+}
+
+.key {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--failed);
+
+    &.passed {
+        background: var(--passed);
+    }
+
+    &:not(:first-child) {
+        margin-left: 10px;
+    }
+}
+
+ul {
+    display: flex;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+li {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1;
+    text-align: center;
+    color: var(--app-ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+// The numbers of eight weeks do not fit on the narrowest phones: the last six stay.
+@media (max-width: 379px) {
+    li:nth-last-child(n + 7) {
+        display: none;
+    }
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    height: 130px;
+    border-bottom: 1px solid var(--app-line-strong);
+}
+
+.number {
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--app-ink);
+}
+
+.part {
+    width: 22px;
+    background: var(--failed);
+
+    &.passed {
+        background: var(--passed);
+    }
+
+    // The top of the column.
+    .number + & {
+        border-radius: 4px 4px 0 0;
+    }
+}
+
+.date {
+    display: block;
+    margin-top: 8px;
+}

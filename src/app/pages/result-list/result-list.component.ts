@@ -9,16 +9,33 @@ import { count } from '@app/core/utils/text.utils';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { RoadLineComponent } from '@app/shared/components/road-line/road-line.component';
 import { Store } from '@ngxs/store';
+import { QuestionsActions } from '@app/core/storages/questions/questions.action';
+import { selectAllQuestions, selectLearningData } from '@app/core/storages/learning.selectors';
+import { examWeeks, readinessHistory } from '@app/core/utils/readiness-history.utils';
+import { studyTimes } from '@app/core/utils/streak.utils';
+import { ExamWeeksComponent } from './components/exam-weeks/exam-weeks.component';
+import { ReadinessChartComponent } from './components/readiness-chart/readiness-chart.component';
 
 @Component({
 	selector: 'app-result-list',
-	imports: [RouterLink, DatePipe, MatButtonModule, IconComponent, RoadLineComponent],
+	imports: [RouterLink, DatePipe, MatButtonModule, IconComponent, RoadLineComponent, ReadinessChartComponent, ExamWeeksComponent],
 	templateUrl: './result-list.component.html',
 	styleUrl: './result-list.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultListComponent {
-	private readonly tests = inject(Store).selectSignal(TestsState.getAllTests);
+	private readonly store = inject(Store);
+	private readonly tests = this.store.selectSignal(TestsState.getAllTests);
+	private readonly data = this.store.selectSignal(selectLearningData);
+	private readonly questions = this.store.selectSignal(selectAllQuestions);
+
+	protected readonly hasAnswers = computed(() => studyTimes(this.data()).length > 0);
+	/** Null until the questions are loaded. */
+	protected readonly readiness = computed(() => {
+		const questions = this.questions();
+		return questions && readinessHistory(questions, this.data());
+	});
+	protected readonly weeks = computed(() => examWeeks(this.tests(), Date.now()));
 
 	/**
 	 * Newest first. The history contains all modes ("Робота над помилками" is built from it),
@@ -43,4 +60,9 @@ export class ResultListComponent {
 
 	public readonly passedCount = computed(() => this.results().filter(({ passed }) => passed).length);
 	public readonly examsText = computed(() => count(this.results().length, 'іспиту', 'іспитів', 'іспитів'));
+
+	constructor() {
+		// For the readiness chart.
+		this.store.dispatch(new QuestionsActions.Load());
+	}
 }

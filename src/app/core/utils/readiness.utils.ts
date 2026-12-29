@@ -1,12 +1,14 @@
 import type { QuestionWithCategory } from '../interfaces/questions.interfaces';
 import { answerKey, type PersistedData } from '../persistence/persisted-data';
-import { firstTry } from './answer-history.utils';
+import { firstTry, isGuess } from './answer-history.utils';
 import { EXAM_BLOCKS, EXAM_MAX_MISTAKES, isAnswered, latestResults } from './test.utils';
 
 /** Answers needed in a block before it is judged: as many as three exams have. */
 const EXAMS_TO_JUDGE = 3;
 /** A question last answered correctly can still be forgotten or misread. */
 const KNOWN_CHANCE = 0.97;
+/** "Я вгадала": most questions have three options or so. */
+const GUESS_CHANCE = 1 / 3;
 /** New questions are judged by the latest first tries, so what was not known long ago stops counting. */
 const FIRST_TRIES = 50;
 
@@ -30,6 +32,9 @@ export interface Readiness {
     weakestTopic: number | null;
 }
 
+/** For the screen. It is an estimate: never promise that the exam will certainly be passed or failed. */
+export const toPercent = (chance: number) => Math.min(99, Math.max(1, Math.round(chance * 100)));
+
 /** Chance to make at most `allowed` mistakes when question i is answered correctly with chance `chances[i]`. */
 export function passChance(chances: number[], allowed = EXAM_MAX_MISTAKES): number {
     // byMistakes[m]: the chance of exactly m mistakes so far; more than allowed is a fail and is not tracked.
@@ -41,7 +46,7 @@ export function passChance(chances: number[], allowed = EXAM_MAX_MISTAKES): numb
 }
 
 /** The first known answer to each question, oldest first. */
-function firstTries({ tests, progress, answers }: PersistedData): { key: string; isCorrect: boolean }[] {
+export function firstTries({ tests, progress, answers }: PersistedData): { key: string; isCorrect: boolean; at: number }[] {
     const given = [
         ...tests.flatMap((test) =>
             test.answers.filter(isAnswered).map((answer) => ({ ...answer, at: answer.answeredAt ?? test.id })),
@@ -53,29 +58,30 @@ function firstTries({ tests, progress, answers }: PersistedData): { key: string;
         ...Object.values(answers).map((answer) => ({ ...answer, ...firstTry(answer) })),
     ].sort((a, b) => a.at - b.at);
 
-    const first = new Map<string, boolean>();
-    for (const { categoryId, questionId, isCorrect } of given) {
+    const first = new Map<string, { isCorrect: boolean; at: number }>();
+    for (const { categoryId, questionId, isCorrect, at } of given) {
         const key = answerKey(categoryId, questionId);
         if (!first.has(key)) {
-            first.set(key, isCorrect);
+            first.set(key, { isCorrect, at });
         }
     }
-    return [...first].map(([key, isCorrect]) => ({ key, isCorrect }));
+    return [...first].map(([key, answer]) => ({ key, ...answer }));
 }
 
 /**
  * An estimate of how the real exam would go now, with its quotas of questions per block. A question
- * last answered correctly is known, a mistake is not until it is corrected, and one never seen has
- * the chance of a first try in its block.
+ * last answered correctly is known (a lucky guess is not), a mistake is not until it is corrected,
+ * and one never seen has the chance of a first try in its block.
  *
  * Null when a block has no questions (they did not load): there is nothing to compare with.
  */
 export function getReadiness(questions: QuestionWithCategory[], data: PersistedData): Readiness | null {
-    const latest = new Map(
-        latestResults(data.tests, Object.values(data.answers)).map(({ ref, isCorrect }) => [
-            answerKey(ref.categoryId, ref.questionId),
-            isCorrect,
-        ]),
+    /** The chance to answer each question seen before. */
+    const latest = new Map<string, number>(
+        latestResults(data.tests, Object.values(data.answers)).map(({ ref, isCorrect, at }) => {
+            const key = answerKey(ref.categoryId, ref.questionId);
+            return [key, !isCorrect ? 0 : isGuess(data.answers[key], at) ? GUESS_CHANCE : KNOWN_CHANCE];
+        }),
     );
     const tries = firstTries(data);
 
@@ -105,8 +111,7 @@ export function getReadiness(questions: QuestionWithCategory[], data: PersistedD
 
         let expected = 0;
         for (const { category, id } of pool) {
-            const isCorrect = latest.get(answerKey(category, id));
-            const chance = isCorrect === undefined ? newChance : isCorrect ? KNOWN_CHANCE : 0;
+            const chance = latest.get(answerKey(category, id)) ?? newChance;
             expected += chance;
             lostByTopic.set(category, (lostByTopic.get(category) ?? 0) + (size * (1 - chance)) / pool.length);
         }

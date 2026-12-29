@@ -1,6 +1,19 @@
+<h1 class="page-title">Результати</h1>
 @if (results().length) {
-    <h1 class="page-title">Результати</h1>
     <p class="page-lead">Складено {{ passedCount() }} з {{ examsText() }}</p>
+}
+
+@if (hasAnswers()) {
+    <div class="charts">
+        <app-readiness-chart [points]="readiness()" />
+        @if (weeks().length) {
+            <app-exam-weeks [weeks]="weeks()" />
+        }
+    </div>
+}
+
+@if (results().length) {
+    <h2 class="list-title">Усі іспити</h2>
 
     <ul>
         @for (item of results(); track item.id) {
@@ -20,7 +33,7 @@
     </ul>
 } @else {
     <div class="empty-state">
-        <h1>Тут будуть твої іспити</h1>
+        <h2>Тут будуть твої іспити</h2>
         <p>Після кожного іспиту можна переглянути відповіді й розібрати помилки.</p>
         <div class="buttons"><a matButton="filled" routerLink="/test">Почати іспит</a></div>
     </div>

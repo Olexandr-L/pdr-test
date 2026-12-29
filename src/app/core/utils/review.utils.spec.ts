@@ -1,6 +1,6 @@
 import type { AnswerRecord, QuestionWithCategory } from '../interfaces/questions.interfaces';
 import type { AnswerMap } from '../persistence/persisted-data';
-import { DAILY_SIZE, nextReview, planDay, startOfDay } from './review.utils';
+import { DAILY_SIZE, getReviews, nextReview, planDay, startOfDay } from './review.utils';
 
 const NOON = new Date(2026, 4, 10, 12).getTime();
 const questions = (count: number) =>
@@ -37,6 +37,20 @@ describe('nextReview', () => {
 
     it('has nothing to repeat without a mistake', () => {
         expect(nextReview(undefined, true, NOON)).toBeUndefined();
+    });
+});
+
+describe('getReviews', () => {
+    const schedule = { reviewStep: 2, reviewAt: startOfDay(NOON, 7) };
+
+    it('brings a lucky guess back the next day, and restores the schedule when the mark is taken off', () => {
+        const review = (record: Partial<AnswerRecord>) =>
+            getReviews([], log([{ questionId: 1, answeredAt: NOON, ...record }])).get('1:1');
+        const nextDay = { step: 0, dueAt: startOfDay(NOON, 1) };
+        expect(review({ guessed: true, guessedAt: NOON })).toEqual(nextDay);
+        expect(review({ guessed: true, guessedAt: NOON, ...schedule })).toEqual(nextDay);
+        expect(review({ guessed: false, guessedAt: NOON, ...schedule })).toEqual({ step: 2, dueAt: schedule.reviewAt });
+        expect(review({ guessed: false, guessedAt: NOON })).toBeUndefined();
     });
 });
 

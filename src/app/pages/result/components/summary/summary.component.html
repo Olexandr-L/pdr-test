@@ -13,6 +13,7 @@
             <p>{{ name }}</p>
         }
         <p>{{ details() }}</p>
+        <p class="warm">{{ words() }}</p>
     </div>
     <div class="score">{{ summary().correct }}<small>/{{ test().questions.length }}</small></div>
 </div>
@@ -20,6 +21,24 @@
 <!-- A long topic run has too many questions for dashes. -->
 @if (marks().length <= 60) {
     <app-road-line [marks]="marks()" />
+}
+
+@if (earned().length) {
+    <section class="earned">
+        <h2>{{ earned().length === 1 ? 'Нове досягнення' : 'Нові досягнення' }}</h2>
+        <ul>
+            @for (item of earned(); track item.id) {
+                <li>
+                    <app-icon [name]="item.icon" />
+                    <div>
+                        <strong>{{ item.title }}</strong>
+                        <p>{{ achievementWords[item.id] }}</p>
+                    </div>
+                </li>
+            }
+        </ul>
+        <a routerLink="/achievements">Усі досягнення</a>
+    </section>
 }
 
 <div class="buttons">

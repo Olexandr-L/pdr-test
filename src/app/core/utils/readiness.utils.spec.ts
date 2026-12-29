@@ -51,6 +51,12 @@ describe('getReadiness', () => {
         expect(chance(all(50, 5))).toBeGreaterThan(chance(all(50, 10)));
     });
 
+    it('does not take a lucky guess for knowledge', () => {
+        const known = all(100, 0);
+        const guessed = Object.fromEntries(Object.entries(known).map(([key, answer]) => [key, { ...answer, guessed: true, guessedAt: 200 }]));
+        expect(getReadiness(bank, data(guessed))!.blocks[0].chance).toBeCloseTo(1 / 3, 5);
+    });
+
     it('names the topic that costs the most answers, by the share of its block in the exam', () => {
         // First aid is known worse, but there are five times more questions about the rules.
         const answers = log({ 1: [100, 20], 35: [100, 0], 44: [100, 0], 37: [100, 40] });

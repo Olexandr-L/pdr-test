@@ -1,0 +1,45 @@
+<div class="head">
+    <div>
+        <h2>Готовність до іспиту</h2>
+        <p>{{ hint() }}</p>
+    </div>
+    @if (marks().length > 1) {
+        <div class="value">
+            <strong>{{ selected().percent }}<small>%</small></strong>
+            <span>{{ selected().at | date: 'd MMMM' }}</span>
+        </div>
+    }
+</div>
+
+@if (marks().length > 1) {
+    <div class="chart">
+        <div class="scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+        <div class="plot" tabindex="0" role="slider" aria-label="Готовність за днями" aria-valuemin="1"
+            [attr.aria-valuemax]="marks().length" [attr.aria-valuenow]="index() + 1"
+            [attr.aria-valuetext]="(selected().at | date: 'd MMMM') + ': ' + selected().percent + '%'"
+            (pointermove)="onPointer($event)" (pointerdown)="onPointer($event)" (pointerleave)="onLeave($event)"
+            (keydown)="onKey($event)">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polygon [attr.points]="'0,100 ' + line() + ' 100,100'" />
+                <polyline [attr.points]="line()" />
+            </svg>
+            <span class="cross" [style.left.%]="selected().x"></span>
+            <span class="dot" [style.left.%]="selected().x" [style.top.%]="selected().y"></span>
+        </div>
+        <div class="dates" aria-hidden="true">
+            <span>{{ marks()[0].at | date: 'd MMM' }}</span><span>{{ newestFirst()[0].at | date: 'd MMM' }}</span>
+        </div>
+    </div>
+
+    <details>
+        <summary>Показати числами</summary>
+        <table>
+            <thead><tr><th scope="col">День</th><th scope="col">Готовність</th></tr></thead>
+            <tbody>
+                @for (mark of newestFirst(); track mark.at) {
+                    <tr><td>{{ mark.at | date: 'd MMMM y' }}</td><td>{{ mark.percent }}%</td></tr>
+                }
+            </tbody>
+        </table>
+    </details>
+}

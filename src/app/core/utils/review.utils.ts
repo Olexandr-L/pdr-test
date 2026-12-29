@@ -1,5 +1,6 @@
 import type { QuestionWithCategory, TestData } from '../interfaces/questions.interfaces';
 import { answerKey, type AnswerMap } from '../persistence/persisted-data';
+import { isGuess } from './answer-history.utils';
 import { latestResults, shuffle } from './test.utils';
 
 /** Questions a day, repeated and new ones together. */
@@ -31,7 +32,7 @@ export function startOfDay(time: number, days = 0): number {
  */
 export function nextReview(current: Review | undefined, isCorrect: boolean, now: number): Review | undefined {
     if (!isCorrect) {
-        return { step: 0, dueAt: startOfDay(now, REVIEW_DAYS[0]) };
+        return startReview(now);
     }
     if (!current || current.dueAt > now) {
         return current;
@@ -40,6 +41,9 @@ export function nextReview(current: Review | undefined, isCorrect: boolean, now:
     return step < REVIEW_DAYS.length ? { step, dueAt: startOfDay(now, REVIEW_DAYS[step]) } : undefined;
 }
 
+/** The schedule of a question that was just learned: after a mistake or a lucky guess. */
+const startReview = (answeredAt: number): Review => ({ step: 0, dueAt: startOfDay(answeredAt, REVIEW_DAYS[0]) });
+
 /** Questions to repeat, by answerKey. Mistakes made before the schedule existed are due the day after. */
 export function getReviews(tests: TestData[], answers: AnswerMap): Map<string, Review> {
     const reviews = new Map<string, Review>();
@@ -47,10 +51,13 @@ export function getReviews(tests: TestData[], answers: AnswerMap): Map<string, R
     for (const { ref, isCorrect, at } of latestResults(tests, Object.values(answers))) {
         const key = answerKey(ref.categoryId, ref.questionId);
         const record = answers[key];
-        if (record?.answeredAt === at && record.reviewAt !== undefined) {
+        if (isGuess(record, at)) {
+            // The saved schedule is left as it was: it is back when the mark is taken off.
+            reviews.set(key, startReview(at));
+        } else if (record?.answeredAt === at && record.reviewAt !== undefined) {
             reviews.set(key, { step: record.reviewStep ?? 0, dueAt: record.reviewAt });
         } else if (!isCorrect) {
-            reviews.set(key, { step: 0, dueAt: startOfDay(at, REVIEW_DAYS[0]) });
+            reviews.set(key, startReview(at));
         }
     }
     return reviews;

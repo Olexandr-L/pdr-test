@@ -78,6 +78,33 @@ describe('history of an answer', () => {
     });
 });
 
+describe('"Я вгадала"', () => {
+    const marked = (guessed: boolean, guessedAt: number, answeredAt = 5) => ({ ...answer(answeredAt), guessed, guessedAt });
+    const merge = (mine: AnswerRecord, remote: AnswerRecord) =>
+        mergeCloudIntoLocal(local({ answers: { '1:1': mine } }), [], {}, { '1:1': remote })?.answers['1:1'];
+    const pushed = (mine: AnswerRecord, remote: AnswerRecord) =>
+        pendingPushes(local({ answers: { '1:1': mine } }), new Set(), {}, [], { '1:1': remote }).answers;
+
+    it('goes to the other device, and so does taking it back', () => {
+        expect(merge(answer(5), marked(true, 6))).toEqual(marked(true, 6));
+        expect(merge(marked(true, 6), marked(false, 7))).toEqual(marked(false, 7));
+        expect(pushed(marked(true, 6), answer(5))).toEqual([marked(true, 6)]);
+        expect(pushed(marked(false, 7), marked(true, 6))).toEqual([marked(false, 7)]);
+    });
+
+    it('is not undone by an older copy from the cloud, and both sides are quiet when equal', () => {
+        expect(merge(marked(true, 6), answer(5))).toBeUndefined();
+        expect(merge(marked(true, 6), marked(true, 6))).toBeUndefined();
+        expect(pushed(marked(true, 6), marked(true, 6))).toEqual([]);
+        expect(pushed(marked(true, 6), marked(false, 7))).toEqual([]);
+    });
+
+    it('does not pass to a later answer', () => {
+        expect(merge(marked(true, 6), answer(9))?.guessed).toBeUndefined();
+        expect(merge(answer(9), marked(true, 6))?.guessed).toBeUndefined();
+    });
+});
+
 describe('pendingPushes', () => {
     it('sends only what the cloud does not have', () => {
         const data = local({ tests: [run(1), run(2)], progress: { 2: progress(5, 2) }, answers: { '1:1': answer(5) } });
