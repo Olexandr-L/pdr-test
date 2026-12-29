@@ -18,8 +18,9 @@ export interface Review {
 /** Local midnight, `days` later. */
 export function startOfDay(time: number, days = 0): number {
     const date = new Date(time);
-    date.setHours(0, 0, 0, 0);
+    // The hours go last: where the clocks change at midnight, some days start at 01:00.
     date.setDate(date.getDate() + days);
+    date.setHours(0, 0, 0, 0);
     return date.getTime();
 }
 

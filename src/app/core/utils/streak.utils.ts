@@ -1,30 +1,7 @@
-import type { AnswerRecord } from '../interfaces/questions.interfaces';
 import type { PersistedData } from '../persistence/persisted-data';
+import { answerTimes } from './answer-history.utils';
 import { startOfDay } from './review.utils';
 import { isAnswered } from './test.utils';
-
-/** Every time a record knows its question was answered at (one per day). */
-const answerTimes = ({ answeredAt, earlierAt = [] }: AnswerRecord) => [...earlierAt, answeredAt];
-
-/**
- * `record` with the days `other`, a record of the same question, was answered on. The log keeps one
- * answer per question: without them, answering yesterday's questions again would erase yesterday
- * from the streak. Returns the same object when there is nothing to add.
- */
-export function keepDays(record: AnswerRecord, other: AnswerRecord | undefined): AnswerRecord {
-    const known = new Set(answerTimes(record).map((time) => startOfDay(time)));
-    const added: number[] = [];
-    for (const time of other ? answerTimes(other) : []) {
-        const day = startOfDay(time);
-        if (!known.has(day)) {
-            known.add(day);
-            added.push(time);
-        }
-    }
-    return added.length
-        ? { ...record, earlierAt: [...(record.earlierAt ?? []), ...added].sort((a, b) => a - b) }
-        : record;
-}
 
 /** Starts of the days with at least one answer, in any mode. */
 export function studyDays({ tests, progress, answers }: PersistedData): Set<number> {

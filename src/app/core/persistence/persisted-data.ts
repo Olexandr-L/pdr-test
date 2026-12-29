@@ -115,6 +115,11 @@ export function sanitizeAnswerLog(value: unknown): AnswerMap {
             }),
             ...(isNumber(record['dailyAt']) && { dailyAt: record['dailyAt'] }),
             ...(earlierAt.length && { earlierAt }),
+            ...(isNumber(record['firstAt']) &&
+                typeof record['firstCorrect'] === 'boolean' && {
+                    firstAt: record['firstAt'],
+                    firstCorrect: record['firstCorrect'],
+                }),
         };
         const key = answerKey(answer.categoryId, answer.questionId);
         if (!result[key] || result[key].answeredAt < answer.answeredAt) {

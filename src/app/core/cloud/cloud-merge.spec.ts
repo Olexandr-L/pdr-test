@@ -41,22 +41,35 @@ describe('mergeCloudIntoLocal', () => {
     it('takes the newer answer', () => {
         const mine = local({ answers: { '1:1': answer(5) } });
         expect(mergeCloudIntoLocal(mine, [], {}, { '1:1': answer(6, false) })?.answers['1:1'].isCorrect).toBe(false);
-        expect(mergeCloudIntoLocal(mine, [], {}, { '1:1': answer(4, false) })).toBeNull();
+        // An older one only tells how the first try went.
+        expect(mergeCloudIntoLocal(mine, [], {}, { '1:1': answer(4, false) })?.answers['1:1']).toEqual({
+            ...answer(5),
+            firstAt: 4,
+            firstCorrect: false,
+        });
+        expect(mergeCloudIntoLocal(mine, [], {}, { '1:1': answer(5) })).toBeNull();
     });
 });
 
-describe('days of the streak', () => {
+describe('history of an answer', () => {
     const day = (date: number) => new Date(2026, 4, date, 12).getTime();
 
     it('keeps the days of both devices, whichever answer is newer', () => {
         const cloudIsNewer = mergeCloudIntoLocal(local({ answers: { '1:1': answer(day(1)) } }), [], {}, { '1:1': answer(day(2)) });
         const cloudIsOlder = mergeCloudIntoLocal(local({ answers: { '1:1': answer(day(2)) } }), [], {}, { '1:1': answer(day(1)) });
-        expect(cloudIsNewer?.answers['1:1']).toEqual({ ...answer(day(2)), earlierAt: [day(1)] });
+        expect(cloudIsNewer?.answers['1:1']).toEqual({ ...answer(day(2)), earlierAt: [day(1)], firstAt: day(1), firstCorrect: true });
         expect(cloudIsOlder?.answers).toEqual(cloudIsNewer?.answers);
     });
 
-    it('sends the added days once, then both sides are quiet', () => {
-        const merged = local({ answers: { '1:1': { ...answer(day(2)), earlierAt: [day(1)] } } });
+    it('keeps the first try, right or wrong', () => {
+        const merged = mergeCloudIntoLocal(local({ answers: { '1:1': answer(day(1), false) } }), [], {}, { '1:1': answer(day(2)) });
+        expect(merged?.answers['1:1']).toMatchObject({ isCorrect: true, firstAt: day(1), firstCorrect: false });
+    });
+
+    it('sends what was added once, then both sides are quiet', () => {
+        const merged = local({
+            answers: { '1:1': { ...answer(day(2)), earlierAt: [day(1)], firstAt: day(1), firstCorrect: false } },
+        });
         const pushed = pendingPushes(merged, new Set(), {}, [], { '1:1': answer(day(2)) }).answers;
         expect(pushed).toEqual([merged.answers['1:1']]);
 

@@ -86,13 +86,13 @@ describe('TestService', () => {
         expect([service.loaded(), service.loadError()]).toEqual([false, true]);
     });
 
-    it('remembers the day of the previous answer when a question is answered again', () => {
+    it('remembers the day and the first try when a question is answered again', () => {
         bank = [question(1, 1)];
         recordMistake(1);
         service.startTest('mistakes');
         service.setAnswer(1);
         const record = store.selectSnapshot(AnswersState.getAll)['1:1'];
-        expect([record.isCorrect, record.earlierAt]).toEqual([true, [1]]);
+        expect(record).toMatchObject({ isCorrect: true, earlierAt: [1], firstAt: 1, firstCorrect: false });
     });
 
     it('goes on with an unfinished topic from the same question', () => {

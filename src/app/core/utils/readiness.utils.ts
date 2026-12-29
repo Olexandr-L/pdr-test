@@ -1,5 +1,6 @@
-import type { QuestionWithCategory, TestData } from '../interfaces/questions.interfaces';
-import { answerKey, type AnswerMap } from '../persistence/persisted-data';
+import type { QuestionWithCategory } from '../interfaces/questions.interfaces';
+import { answerKey, type PersistedData } from '../persistence/persisted-data';
+import { firstTry } from './answer-history.utils';
 import { EXAM_BLOCKS, EXAM_MAX_MISTAKES, isAnswered, latestResults } from './test.utils';
 
 /** Answers needed in a block before it is judged: as many as three exams have. */
@@ -15,8 +16,6 @@ export interface BlockReadiness {
     size: number;
     /** Chance to answer a random question of the block, 0–1. */
     chance: number;
-    /** The topic of the block that is likely to cost the most answers in an exam. */
-    weakestTopic: number;
 }
 
 export interface Readiness {
@@ -27,8 +26,8 @@ export interface Readiness {
     /** Chance to pass the exam now, 0–1; null until there are enough answers. */
     chance: number | null;
     blocks: BlockReadiness[];
-    /** The block that is likely to bring the most mistakes in an exam; null until there are enough answers. */
-    weakest: BlockReadiness | null;
+    /** The topic that is likely to bring the most mistakes in an exam; null until there are enough answers. */
+    weakestTopic: number | null;
 }
 
 /** Chance to make at most `allowed` mistakes when question i is answered correctly with chance `chances[i]`. */
@@ -42,12 +41,16 @@ export function passChance(chances: number[], allowed = EXAM_MAX_MISTAKES): numb
 }
 
 /** The first known answer to each question, oldest first. */
-function firstTries(tests: TestData[], answers: AnswerMap): { key: string; isCorrect: boolean }[] {
+function firstTries({ tests, progress, answers }: PersistedData): { key: string; isCorrect: boolean }[] {
     const given = [
         ...tests.flatMap((test) =>
             test.answers.filter(isAnswered).map((answer) => ({ ...answer, at: answer.answeredAt ?? test.id })),
         ),
-        ...Object.values(answers).map((answer) => ({ ...answer, at: answer.answeredAt })),
+        // A topic that is not finished yet is not in the results.
+        ...Object.values(progress).flatMap((run) =>
+            run.answers.filter(isAnswered).map((answer) => ({ ...answer, at: answer.answeredAt ?? run.updatedAt })),
+        ),
+        ...Object.values(answers).map((answer) => ({ ...answer, ...firstTry(answer) })),
     ].sort((a, b) => a.at - b.at);
 
     const first = new Map<string, boolean>();
@@ -67,22 +70,20 @@ function firstTries(tests: TestData[], answers: AnswerMap): { key: string; isCor
  *
  * Null when a block has no questions (they did not load): there is nothing to compare with.
  */
-export function getReadiness(
-    questions: QuestionWithCategory[],
-    tests: TestData[],
-    answers: AnswerMap,
-): Readiness | null {
+export function getReadiness(questions: QuestionWithCategory[], data: PersistedData): Readiness | null {
     const latest = new Map(
-        latestResults(tests, Object.values(answers)).map(({ ref, isCorrect }) => [
+        latestResults(data.tests, Object.values(data.answers)).map(({ ref, isCorrect }) => [
             answerKey(ref.categoryId, ref.questionId),
             isCorrect,
         ]),
     );
-    const tries = firstTries(tests, answers);
+    const tries = firstTries(data);
 
     const missingIn: string[] = [];
     let missing = 0;
     const blocks: BlockReadiness[] = [];
+    /** Answers each topic is expected to cost in an exam: comparable between the blocks. */
+    const lostByTopic = new Map<number, number>();
 
     for (const { name, size, includes } of EXAM_BLOCKS) {
         const pool = questions.filter(({ category }) => includes(category));
@@ -103,25 +104,22 @@ export function getReadiness(
         const newChance = (recent.filter(({ isCorrect }) => isCorrect).length + 1) / (recent.length + 2);
 
         let expected = 0;
-        const lostByTopic = new Map<number, number>();
         for (const { category, id } of pool) {
             const isCorrect = latest.get(answerKey(category, id));
             const chance = isCorrect === undefined ? newChance : isCorrect ? KNOWN_CHANCE : 0;
             expected += chance;
-            lostByTopic.set(category, (lostByTopic.get(category) ?? 0) + 1 - chance);
+            lostByTopic.set(category, (lostByTopic.get(category) ?? 0) + (size * (1 - chance)) / pool.length);
         }
-        const [weakestTopic] = [...lostByTopic].reduce((worst, topic) => (topic[1] > worst[1] ? topic : worst));
-
-        blocks.push({ name, size, chance: expected / pool.length, weakestTopic });
+        blocks.push({ name, size, chance: expected / pool.length });
     }
 
-    const lost = ({ size, chance }: BlockReadiness) => size * (1 - chance);
+    const [weakestTopic] = [...lostByTopic].reduce((worst, topic) => (topic[1] > worst[1] ? topic : worst));
 
     return {
         missing,
         missingIn,
         chance: missing ? null : passChance(blocks.flatMap(({ size, chance }) => Array.from({ length: size }, () => chance))),
         blocks,
-        weakest: missing ? null : blocks.reduce((worst, block) => (lost(block) > lost(worst) ? block : worst)),
+        weakestTopic: missing ? null : weakestTopic,
     };
 }

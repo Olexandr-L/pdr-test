@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
 import { categories } from '../maps/categories.map';
 import { answerKey } from '../persistence/persisted-data';
 import { nextReview, planDay } from '../utils/review.utils';
-import { keepDays } from '../utils/streak.utils';
+import { keepHistory } from '../utils/answer-history.utils';
 import { countMistakes, EXAM_SIZE, isAnswered, isExamMode, maxMistakes, pickExamQuestions, shuffle } from '../utils/test.utils';
 
 @Injectable({
@@ -109,7 +109,7 @@ export class TestService {
             ...(review && { reviewStep: review.step, reviewAt: review.dueAt }),
             ...(dailyAt !== undefined && { dailyAt }),
         };
-        return keepDays(record, previous);
+        return keepHistory(record, previous);
     }
 
     public nextQuestion() {

@@ -1,7 +1,7 @@
 import type { AnswerRecord, TestData, UserAnswer } from '../interfaces/questions.interfaces';
-import { sanitizeAnswerLog, type PersistedData } from '../persistence/persisted-data';
+import type { PersistedData } from '../persistence/persisted-data';
 import { startOfDay } from './review.utils';
-import { getStreak, keepDays, studyDays } from './streak.utils';
+import { getStreak, studyDays } from './streak.utils';
 
 const at = (day: number, hour = 12, month = 4) => new Date(2026, month, day, hour).getTime();
 const days = (...list: number[]) => new Set(list.map((day) => startOfDay(at(day))));
@@ -39,6 +39,24 @@ describe('getStreak', () => {
         }
     });
 
+    it('is not broken where the clocks change at midnight and the day starts at 01:00', () => {
+        vi.stubEnv('TZ', 'Africa/Cairo');
+        try {
+            const noon = (day: number) => new Date(2026, 3, day, 12).getTime();
+            // Otherwise the time zone did not apply, and the test checks nothing.
+            expect(new Date(startOfDay(noon(24))).getHours()).toBe(1);
+
+            const all = new Set(Array.from({ length: 8 }, (_, index) => startOfDay(noon(18 + index))));
+            for (const today of [24, 25]) {
+                const { current, week } = getStreak(all, noon(today));
+                expect(current).toBe(today - 17);
+                expect(week.every(({ done }) => done)).toBe(true);
+            }
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
     it('shows the last seven days, today last', () => {
         const { week } = getStreak(days(4, 10), at(10));
         expect(week.map(({ done }) => done)).toEqual([true, false, false, false, false, false, true]);
@@ -58,20 +76,5 @@ describe('studyDays', () => {
             }),
         );
         expect(result).toEqual(days(1, 2, 3, 4, 5));
-    });
-});
-
-describe('keepDays', () => {
-    it('adds only the days that are missing', () => {
-        expect(keepDays(record(at(3)), record(at(2), [at(1)])).earlierAt).toEqual([at(1), at(2)]);
-        const same = record(at(3, 20));
-        expect(keepDays(same, record(at(3, 9)))).toBe(same);
-        expect(keepDays(same, undefined)).toBe(same);
-    });
-
-    it('survives saving', () => {
-        const saved = record(at(3), [at(1)]);
-        expect(sanitizeAnswerLog(JSON.parse(JSON.stringify({ '1:1': saved })))).toEqual({ '1:1': saved });
-        expect(sanitizeAnswerLog([{ ...saved, earlierAt: ['x', null] }])['1:1']).toEqual(record(at(3)));
     });
 });

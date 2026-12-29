@@ -33,8 +33,8 @@ export class ReadinessComponent {
         if (!readiness) {
             return null;
         }
-        const { chance, missing, missingIn, blocks, weakest } = readiness;
-        const topic = weakest && categories.find(({ id }) => id === weakest.weakestTopic);
+        const { chance, missing, missingIn, blocks, weakestTopic } = readiness;
+        const topic = categories.find(({ id }) => id === weakestTopic);
 
         return {
             percent: chance === null ? null : toPercent(chance),

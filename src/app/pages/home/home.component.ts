@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   AnswerMark,
@@ -13,7 +13,7 @@ import {
 import { count, countQuestions } from '@app/core/utils/text.utils';
 import { categories } from '@app/core/maps/categories.map';
 import { getReadiness } from '@app/core/utils/readiness.utils';
-import { planDay } from '@app/core/utils/review.utils';
+import { planDay, startOfDay } from '@app/core/utils/review.utils';
 import { getStreak, studyDays } from '@app/core/utils/streak.utils';
 import { AnswersState, selectMistakes } from '@app/core/storages/answers/answers.state';
 import { ProgressState } from '@app/core/storages/progress/progress.state';
@@ -25,6 +25,8 @@ import { RoadLineComponent } from '@app/shared/components/road-line/road-line.co
 import { Store } from '@ngxs/store';
 import { ReadinessComponent } from './components/readiness/readiness.component';
 import { StreakComponent } from './components/streak/streak.component';
+
+const DATE_CHECK_MS = 30_000;
 
 @Component({
   selector: 'app-home',
@@ -43,7 +45,7 @@ export class HomeComponent {
   private readonly answers = this.store.selectSignal(AnswersState.getAll);
   private readonly questions = this.store.selectSignal(QuestionsState.getAll);
 
-  /** An installed app stays open overnight: the set for the day changes when it is opened again. */
+  /** The page may stay open overnight: the set for the day and the streak change with the date. */
   private readonly now = signal(Date.now());
 
   public readonly examSize = EXAM_SIZE;
@@ -73,16 +75,16 @@ export class HomeComponent {
     };
   });
 
-  private readonly days = computed(() =>
-    studyDays({ tests: this.tests(), progress: this.progress(), answers: this.answers() }),
-  );
+  private readonly data = computed(() => ({ tests: this.tests(), progress: this.progress(), answers: this.answers() }));
+
+  private readonly days = computed(() => studyDays(this.data()));
   public readonly streak = computed(() => getStreak(this.days(), this.now()));
 
   /** Null until every topic is loaded: without some of them the estimate would be wrong. */
   public readonly readiness = computed(() => {
     const questions = this.questions();
     const loaded = new Set(questions.map(({ category }) => category));
-    return loaded.size === categories.length ? getReadiness(questions, this.tests(), this.answers()) : null;
+    return loaded.size === categories.length ? getReadiness(questions, this.data()) : null;
   });
 
   /** The latest full exam (not a topic one). */
@@ -123,6 +125,15 @@ export class HomeComponent {
 
   constructor() {
     this.store.dispatch(new QuestionsActions.Load());
+
+    // The page may be on the screen at midnight, or when the computer wakes up: no event tells about
+    // that, and a timer set for midnight is late by the time spent asleep.
+    const timer = setInterval(() => {
+      if (startOfDay(Date.now()) !== startOfDay(this.now())) {
+        this.updateNow();
+      }
+    }, DATE_CHECK_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   protected updateNow() {
