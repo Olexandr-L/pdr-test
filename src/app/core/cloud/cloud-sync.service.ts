@@ -1,15 +1,28 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { combineLatest, Subscription } from 'rxjs';
 import type { TestData } from '../interfaces/questions.interfaces';
 import { AnswerMap, PersistedData, sanitizeAnswerLog, sanitizeProgress, sanitizeTests } from '../persistence/persisted-data';
+import { PersistedDataActions } from '../persistence/persisted-data.actions';
 import { AnswersState } from '../storages/answers/answers.state';
 import { ProgressState } from '../storages/progress/progress.state';
 import { TestsState } from '../storages/tests/tests.state';
 import { CloudActions } from './cloud.actions';
 import { CloudProgress, isTombstone, mergeCloudIntoLocal, pendingPushes } from './cloud-merge';
+import { DataOwner, OWNER_KEY } from './data-owner';
 import type { CloudClient, CloudUser, SnapshotInfo } from './firebase-client';
 import { firebaseConfig } from './firebase.config';
+
+/** What the sync needs from the client; tests put their own in its place. */
+export type CloudApi = Pick<
+    CloudClient,
+    'onUser' | 'signIn' | 'signOut' | 'watchTests' | 'watchProgress' | 'watchAnswers' | 'write'
+>;
+
+export const CLOUD_CLIENT_LOADER = new InjectionToken<() => Promise<CloudApi>>('CLOUD_CLIENT_LOADER', {
+    providedIn: 'root',
+    factory: () => () => import('./firebase-client').then(({ CloudClient }) => new CloudClient(firebaseConfig)),
+});
 
 export type CloudStatus =
     /** The SDK is loading. */
@@ -17,6 +30,8 @@ export type CloudStatus =
     /** The SDK could not be loaded. */
     | 'unavailable'
     | 'signedOut'
+    /** The data on the device is from another account: waiting for the user to say what to do with it. */
+    | 'otherAccount'
     | 'syncing'
     | 'synced'
     /** Signed in, but the server cannot be reached: changes are sent once it can. */
@@ -27,6 +42,7 @@ export const CLOUD_STATUS_LABELS: Record<CloudStatus, string> = {
     loading: 'Підключення…',
     unavailable: 'Хмара недоступна',
     signedOut: 'Не підключено',
+    otherAccount: 'Обери, що робити з прогресом на пристрої',
     syncing: 'Синхронізація…',
     synced: 'Синхронізовано',
     offline: 'Немає інтернету: збережеться пізніше',
@@ -36,6 +52,7 @@ export const CLOUD_STATUS_LABELS: Record<CloudStatus, string> = {
 /** Answers come one after another: send them in one go instead of one write per click. */
 const PUSH_DELAY_MS = 1500;
 const RETRY_DELAY_MS = 30_000;
+const MAX_RETRY_DELAY_MS = 10 * 60_000;
 
 const errorCode = (error: unknown): string => (error as { code?: string } | null)?.code ?? '';
 
@@ -87,6 +104,9 @@ function parseCloudProgress(items: unknown[]): Record<number, CloudProgress> {
     return result;
 }
 
+const isEmpty = ({ tests, progress, answers }: PersistedData) =>
+    !tests.length && !Object.keys(progress).length && !Object.keys(answers).length;
+
 const topicsOf = (data: PersistedData) => new Set(Object.keys(data.progress).map(Number));
 
 let legacyBackupsDropped = false;
@@ -114,12 +134,18 @@ function dropLegacyBackups() {
  * (results are only added, topic runs: the newer wins) and gets whatever it is missing.
  * So after the browser wipes the site data, signing in again brings everything back,
  * and the same account sees the same progress on every device.
+ *
+ * Data synced with one account is not sent to another one until the user agrees (see DataOwner).
  */
 @Injectable({ providedIn: 'root' })
 export class CloudSyncService {
     private readonly store = inject(Store);
-    private client: CloudClient | null = null;
+    private readonly owner = inject(DataOwner);
+    private readonly loadClient = inject(CLOUD_CLIENT_LOADER);
+    private client: CloudApi | null = null;
     private stopSession: (() => void) | null = null;
+    /** Grows while the cloud keeps refusing. */
+    private restartDelay = RETRY_DELAY_MS;
 
     private readonly _status = signal<CloudStatus>('loading');
     public readonly status = this._status.asReadonly();
@@ -137,15 +163,22 @@ export class CloudSyncService {
 
     /** Loads the SDK in the background; never blocks the start of the app. */
     public init(): void {
-        import('./firebase-client')
-            .then(({ CloudClient }) => {
-                this.client = new CloudClient(firebaseConfig);
-                this.client.onUser((user) => this.onUser(user));
+        this.loadClient()
+            .then((client) => {
+                this.client = client;
+                client.onUser((user) => this.onUser(user));
             })
             .catch((error) => {
                 console.error('Could not load Firebase', error);
                 this._status.set('unavailable');
             });
+
+        // The question about another account's data was answered in another tab.
+        window.addEventListener('storage', ({ key }) => {
+            if (key === OWNER_KEY && this._status() === 'otherAccount') {
+                this.onUser(this._user());
+            }
+        });
     }
 
     /** Call straight from a click handler (see CloudClient.signIn). */
@@ -173,6 +206,35 @@ export class CloudSyncService {
         this.onUser(this._user());
     }
 
+    /** Answers to 'otherAccount': add the data on the device to the signed-in account... */
+    public keepLocalData(): void {
+        this.takeOver();
+    }
+
+    /** ...or remove it from the device; the data of the signed-in account comes from the cloud. */
+    public discardLocalData(): void {
+        if (this._status() === 'otherAccount') {
+            this.store.dispatch(new PersistedDataActions.Replace({ tests: [], progress: {}, answers: {} }));
+            this.takeOver();
+        }
+    }
+
+    private takeOver() {
+        const user = this._user();
+        if (user && this._status() === 'otherAccount') {
+            this.owner.set(user.uid);
+            this.onUser(user);
+        }
+    }
+
+    private localData(): PersistedData {
+        return {
+            tests: this.store.selectSnapshot(TestsState.getAllTests),
+            progress: this.store.selectSnapshot(ProgressState.getAll),
+            answers: this.store.selectSnapshot(AnswersState.getAll),
+        };
+    }
+
     private onUser(user: CloudUser | null) {
         this.stopSession?.();
         this.stopSession = null;
@@ -183,11 +245,19 @@ export class CloudSyncService {
             this._status.set('signedOut');
             return;
         }
+
+        const owner = this.owner.get();
+        if (owner !== null && owner !== user.uid && !isEmpty(this.localData())) {
+            this._status.set('otherAccount');
+            return;
+        }
+        this.owner.set(user.uid);
         this._status.set('syncing');
+        this.restartDelay = RETRY_DELAY_MS;
         this.stopSession = this.startSession(this.client!, user.uid);
     }
 
-    private startSession(client: CloudClient, uid: string): () => void {
+    private startSession(client: CloudApi, uid: string): () => void {
         const cloudTests = new Map<number, TestData>();
         let cloudProgress: Record<number, CloudProgress> = {};
         let cloudAnswers: AnswerMap = {};
@@ -201,13 +271,14 @@ export class CloudSyncService {
         let pushing = false;
         let pushAgain = false;
         let failed = false;
+        /** A listener was closed by an error: the copy of the cloud is out of date until the session is restarted. */
+        let broken = false;
+        let restartTimer: ReturnType<typeof setTimeout> | null = null;
         let stopped = false;
 
-        const local = (): PersistedData => ({
-            tests: this.store.selectSnapshot(TestsState.getAllTests),
-            progress: this.store.selectSnapshot(ProgressState.getAll),
-            answers: this.store.selectSnapshot(AnswersState.getAll),
-        });
+        const local = () => this.localData();
+        /** Another tab may have given the data on the device to another account. */
+        const isOwner = () => this.owner.get() === uid;
         const ready = () => fromServer.tests && fromServer.progress && fromServer.answers;
         const snapshots = () => [latest.tests, latest.progress, latest.answers];
 
@@ -215,7 +286,7 @@ export class CloudSyncService {
             if (stopped) {
                 return;
             }
-            if (failed) {
+            if (failed || broken) {
                 this._status.set('error');
             } else if (!ready()) {
                 // Started without internet: Firestore gives up waiting and reports its empty cache.
@@ -244,7 +315,7 @@ export class CloudSyncService {
         };
 
         const push = async () => {
-            if (stopped || !ready()) {
+            if (stopped || broken || !ready() || !isOwner()) {
                 return;
             }
             if (pushing) {
@@ -269,9 +340,14 @@ export class CloudSyncService {
                 await client.write(uid, pushes.tests, pushes.progress, pushes.answers);
                 pushes.progress.filter(isTombstone).forEach(({ categoryId }) => removedTopics.delete(categoryId));
                 failed = false;
-                this._error.set(null);
+                if (!stopped && !broken) {
+                    this._error.set(null);
+                }
             } catch (error) {
                 console.error('Cloud write failed', error);
+                if (stopped) {
+                    return;
+                }
                 failed = true;
                 this._error.set(syncErrorMessage(error));
                 schedulePush(RETRY_DELAY_MS);
@@ -286,9 +362,13 @@ export class CloudSyncService {
         };
 
         const onCloud = () => {
-            if (stopped || !ready()) {
+            if (stopped || broken || !ready() || !isOwner()) {
                 updateStatus();
                 return;
+            }
+            this.restartDelay = RETRY_DELAY_MS;
+            if (!failed) {
+                this._error.set(null);
             }
             const merged = mergeCloudIntoLocal(local(), cloudTests.values(), cloudProgress, cloudAnswers);
             if (merged) {
@@ -300,11 +380,20 @@ export class CloudSyncService {
         };
 
         const onError = (error: unknown) => {
-            // The listener is closed after an error; "Спробувати ще раз" starts a new session.
+            if (stopped || broken) {
+                return;
+            }
+            // The listener is closed after an error: only a new session hears about changes again.
+            // It starts by itself after a while, or right away with "Спробувати ще раз".
             console.error('Cloud sync failed', error);
-            failed = true;
+            broken = true;
             this._error.set(syncErrorMessage(error));
             updateStatus();
+            restartTimer = setTimeout(() => {
+                this.stopSession?.();
+                this.stopSession = this.startSession(client, uid);
+            }, this.restartDelay);
+            this.restartDelay = Math.min(this.restartDelay * 2, MAX_RETRY_DELAY_MS);
         };
 
         const stopTests = client.watchTests(
@@ -375,6 +464,9 @@ export class CloudSyncService {
             document.removeEventListener('visibilitychange', onHidden);
             if (pushTimer) {
                 clearTimeout(pushTimer);
+            }
+            if (restartTimer) {
+                clearTimeout(restartTimer);
             }
         };
     }

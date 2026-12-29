@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { CloudActions } from '@app/core/cloud/cloud.actions';
+import { PersistedDataActions } from '@app/core/persistence/persisted-data.actions';
 import { answerKey, type AnswerMap } from '@app/core/persistence/persisted-data';
 import { getReviews } from '@app/core/utils/review.utils';
 import { getMistakeRefs, getTopicStats } from '@app/core/utils/test.utils';
@@ -33,8 +34,8 @@ export class AnswersState {
         setState({ ...getState(), [key]: answer });
     }
 
-    @Action(CloudActions.Merge)
-    merge({ setState }: StateContext<AnswerMap>, { data }: CloudActions.Merge) {
+    @Action([CloudActions.Merge, PersistedDataActions.Replace])
+    merge({ setState }: StateContext<AnswerMap>, { data }: CloudActions.Merge | PersistedDataActions.Replace) {
         if (data.answers) {
             setState(data.answers);
         }

@@ -99,6 +99,13 @@
           },
           "defaultConfiguration": "development"
         },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "pgr-test:build:development",
+            "tsConfig": "tsconfig.spec.json"
+          }
+        },
         "deploy": {
           "builder": "angular-cli-ghpages:deploy"
         }

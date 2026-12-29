@@ -1,19 +1,19 @@
-<a class="back" [routerLink]="backLink()"><app-icon name="arrow-left" />{{ isExam ? 'Результати' : 'Теми' }}</a>
+<a class="back" [routerLink]="backLink()"><app-icon name="arrow-left" />{{ isExam() ? 'Результати' : 'Теми' }}</a>
 
-@if (testData; as test) {
+@if (testData(); as test) {
     <app-summary [test]="test" />
 
     <div class="review">
         <h2>Перегляд відповідей</h2>
-        @if (failed.length && failed.length < answers.length) {
+        @if (failed().length && failed().length < answers().length) {
             <div class="filter" role="group" aria-label="Які питання показати">
-                <button [attr.aria-pressed]="onlyFailed()" (click)="setFilter(true)">{{ hasSkipped ? 'Помилки й пропуски' : 'Помилки' }}: {{ failed.length }}</button>
-                <button [attr.aria-pressed]="!onlyFailed()" (click)="setFilter(false)">Усі: {{ answers.length }}</button>
+                <button [attr.aria-pressed]="onlyFailed()" (click)="setFilter(true)">{{ hasSkipped() ? 'Помилки й пропуски' : 'Помилки' }}: {{ failed().length }}</button>
+                <button [attr.aria-pressed]="!onlyFailed()" (click)="setFilter(false)">Усі: {{ answers().length }}</button>
             </div>
         }
     </div>
 
-    <app-question-switcher [answers]="answers" [only]="visible()" [currentQuestionIndex]="currentQuestionIndex()"
+    <app-question-switcher [answers]="answers()" [only]="visible()" [currentQuestionIndex]="currentQuestionIndex()"
         (setQuestionIndex)="setQuestionIndex($event)" />
 
     <app-question-card [question]="currentQuestion()" [answer]="currentAnswer()" [readonly]="true" [explain]="true" />

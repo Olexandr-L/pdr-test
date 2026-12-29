@@ -10,9 +10,10 @@ import { TestsState } from '../storages/tests/tests.state';
 import { AnswersState, selectMistakes, selectReviews } from '../storages/answers/answers.state';
 import { AnswersActions } from '../storages/answers/answers.action';
 import { Router } from '@angular/router';
+import { categories } from '../maps/categories.map';
 import { answerKey } from '../persistence/persisted-data';
 import { nextReview, planDay } from '../utils/review.utils';
-import { countMistakes, EXAM_MAX_MISTAKES, EXAM_SIZE, isAnswered, isExamMode, pickExamQuestions, shuffle } from '../utils/test.utils';
+import { countMistakes, EXAM_SIZE, isAnswered, isExamMode, maxMistakes, pickExamQuestions, shuffle } from '../utils/test.utils';
 
 @Injectable({
     providedIn: 'root',
@@ -83,7 +84,7 @@ export class TestService {
         // Right away, in every mode: "Робота над помилками" must not wait for the run to be finished.
         this.store.dispatch(new AnswersActions.Record(this.toRecord(userAnswer, userAnswer.answeredAt!)));
 
-        if (this.isExam() && countMistakes(this._answers()) > EXAM_MAX_MISTAKES) {
+        if (this.isExam() && countMistakes(this._answers()) > maxMistakes(this.questionsCount())) {
             this.finishTest();
             return;
         }
@@ -159,7 +160,7 @@ export class TestService {
                 }
 
                 // Without the questions, starting over would hide (and later overwrite) the saved progress.
-                if (this.questionsMissing(categoryId)) {
+                if (this.questionsMissing(mode, categoryId)) {
                     this._loadError.set(true);
                     return;
                 }
@@ -320,13 +321,26 @@ export class TestService {
         return true;
     }
 
-    /** The topic of this run (or, without a topic, every topic) failed to load. */
-    private questionsMissing(categoryId?: number): boolean {
-        const questions =
-            categoryId === undefined
-                ? this.store.selectSnapshot(QuestionsState.getAll)
-                : this.store.selectSnapshot(QuestionsState.getByCategory(categoryId));
-        return questions.length === 0;
+    /** Nothing to show because the topic of this run (or, without a topic, every topic) failed to load. */
+    private questionsMissing(mode: TestMode, categoryId?: number): boolean {
+        if (categoryId !== undefined) {
+            // An address with an unknown topic is not a failure: there is nothing to try again.
+            return (
+                categories.some(({ id }) => id === categoryId) &&
+                !this.store.selectSnapshot(QuestionsState.getByCategory(categoryId)).length
+            );
+        }
+
+        const loaded = new Set(this.store.selectSnapshot(QuestionsState.getAll).map(({ category }) => category));
+        if (!loaded.size || mode !== 'mistakes') {
+            return !loaded.size;
+        }
+        // "No mistakes" must not be shown when there are some, but their topics did not load.
+        const refs = this.store.selectSnapshot(selectMistakes);
+        return (
+            !this.store.selectSnapshot(QuestionsState.getByRefs(refs)).length &&
+            refs.some((ref) => !loaded.has(ref.categoryId))
+        );
     }
 
     private selectQuestions(mode: TestMode, categoryId?: number): QuestionWithCategory[] {

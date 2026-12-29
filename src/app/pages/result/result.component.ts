@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, viewChild, ElementRef } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Store } from '@ngxs/store';
 import { TestsState } from '@app/core/storages/tests/tests.state';
@@ -21,27 +21,33 @@ export class ResultComponent {
 	private readonly activatedRoute = inject(ActivatedRoute);
 	private readonly card = viewChild(QuestionCardComponent, { read: ElementRef });
 
-	public readonly testData = this.store.selectSnapshot(
+	/** Null until the result is here: it may still be on its way from the cloud. */
+	public readonly testData = this.store.selectSignal(
 		TestsState.getTestById(+this.activatedRoute.snapshot.params['id'])
 	);
 
-	public readonly answers = this.testData?.answers ?? [];
+	public readonly answers = computed(() => this.testData()?.answers ?? []);
 
 	/** Unknown results count as exams: "Мої результати" lists only those. */
-	protected readonly isExam = !this.testData || isExamMode(getTestMode(this.testData));
-	protected readonly backLink = computed(() => (this.isExam ? '/result' : '/category-list'));
+	protected readonly isExam = computed(() => {
+		const test = this.testData();
+		return !test || isExamMode(getTestMode(test));
+	});
+	protected readonly backLink = computed(() => (this.isExam() ? '/result' : '/category-list'));
 
 	/** Wrong and skipped questions: what is worth reviewing, so it is shown first. */
-	protected readonly failed = this.answers.flatMap((answer, index) => (answerMark(answer) === 'correct' ? [] : [index]));
-	protected readonly hasSkipped = this.answers.some((answer) => answerMark(answer) === 'empty');
-	protected readonly onlyFailed = signal(this.failed.length > 0);
-	protected readonly visible = computed(() => (this.onlyFailed() ? this.failed : this.answers.map((_, index) => index)));
+	protected readonly failed = computed(() =>
+		this.answers().flatMap((answer, index) => (answerMark(answer) === 'correct' ? [] : [index])),
+	);
+	protected readonly hasSkipped = computed(() => this.answers().some((answer) => answerMark(answer) === 'empty'));
+	protected readonly onlyFailed = linkedSignal(() => this.failed().length > 0);
+	protected readonly visible = computed(() => (this.onlyFailed() ? this.failed() : this.answers().map((_, index) => index)));
 
-	public readonly currentQuestionIndex = signal<number>(this.failed[0] ?? 0);
+	public readonly currentQuestionIndex = linkedSignal<number>(() => this.failed()[0] ?? 0);
 	protected readonly position = computed(() => this.visible().indexOf(this.currentQuestionIndex()));
 
-	public readonly currentQuestion = computed(() => this.testData?.questions[this.currentQuestionIndex()] ?? null);
-	public readonly currentAnswer = computed(() => this.answers[this.currentQuestionIndex()] ?? null);
+	public readonly currentQuestion = computed(() => this.testData()?.questions[this.currentQuestionIndex()] ?? null);
+	public readonly currentAnswer = computed(() => this.answers()[this.currentQuestionIndex()] ?? null);
 
 	protected setFilter(onlyFailed: boolean) {
 		this.onlyFailed.set(onlyFailed);

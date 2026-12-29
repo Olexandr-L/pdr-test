@@ -26,6 +26,20 @@ import { SafeStorageEngine } from '@app/core/persistence/safe-storage.engine';
             </div>
         }
         @if (!quiet()) {
+            @if (cloud.status() === 'otherAccount') {
+                <div class="alert info choice" role="alert">
+                    <app-icon name="alert" />
+                    <p>
+                        На пристрої є прогрес з іншого акаунта. Додати його до {{ cloud.user()?.email || 'цього акаунта' }}?
+                        Якщо прибрати, зникне те, що ще не збереглося в хмарі того акаунта.
+                    </p>
+                    <span class="buttons">
+                        <button matButton="tonal" (click)="cloud.keepLocalData()">Додати</button>
+                        <button matButton="outlined" (click)="cloud.discardLocalData()">Прибрати з пристрою</button>
+                        <button matButton (click)="cloud.signOut()">Вийти</button>
+                    </span>
+                </div>
+            }
             @if (cloud.signedIn() && cloud.status() === 'error') {
                 <div class="alert warning" role="alert">
                     <app-icon name="alert" />
@@ -63,8 +77,16 @@ import { SafeStorageEngine } from '@app/core/persistence/safe-storage.engine';
         .info p {
             flex-basis: 120px;
         }
+        .info.choice {
+            padding: 12px 16px;
+
+            p {
+                flex-basis: 280px;
+            }
+        }
         .buttons {
             display: flex;
+            flex-wrap: wrap;
             gap: 4px;
         }
         .warning {

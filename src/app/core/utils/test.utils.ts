@@ -4,6 +4,11 @@ export const EXAM_SIZE = 20;
 export const EXAM_MINUTES = 20;
 export const EXAM_MAX_MISTAKES = 2;
 
+/** A topic exam may have fewer questions: the limit shrinks with it (2 of 20, 1 of 10, none for a single question). */
+export function maxMistakes(questionsCount: number): number {
+    return Math.min(EXAM_MAX_MISTAKES, Math.round((questionsCount * EXAM_MAX_MISTAKES) / EXAM_SIZE));
+}
+
 /**
  * How many questions of each block the real category B exam has (by the MVS service centre, hsc.gov.ua).
  * It gives only the names of the blocks; which topics belong to them is our reading.
@@ -75,7 +80,7 @@ export function summarizeTest(test: TestData): TestSummary {
         mistakes,
         skipped,
         // As in the real exam: every question must be answered.
-        passed: isExamMode(mode) ? skipped === 0 && mistakes <= EXAM_MAX_MISTAKES : null,
+        passed: isExamMode(mode) ? skipped === 0 && mistakes <= maxMistakes(test.questions.length) : null,
     };
 }
 

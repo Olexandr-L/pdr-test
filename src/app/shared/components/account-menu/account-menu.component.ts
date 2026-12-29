@@ -105,6 +105,7 @@ const THEMES: { value: Theme; label: string }[] = [
             --state-color: var(--app-good);
         }
         .syncing,
+        .otherAccount,
         .offline {
             --state-color: light-dark(#8a5a00, #f3c04f);
         }

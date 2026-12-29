@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { categories } from '@app/core/maps/categories.map';
 import { selectMistakes } from '@app/core/storages/answers/answers.state';
-import { answerMark, EXAM_MAX_MISTAKES, summarizeTest, TEST_MODE_LABELS } from '@app/core/utils/test.utils';
+import { answerMark, maxMistakes, summarizeTest, TEST_MODE_LABELS } from '@app/core/utils/test.utils';
 import { countMistakesText } from '@app/core/utils/text.utils';
 import { RoadLineComponent } from '@app/shared/components/road-line/road-line.component';
 import { Store } from '@ngxs/store';
@@ -45,9 +45,11 @@ export class SummaryComponent {
         if (passed !== false) {
             return sentence;
         }
-        return mistakes > EXAM_MAX_MISTAKES
-            ? `${sentence} Можна не більше ${EXAM_MAX_MISTAKES}.`
-            : `${sentence} Треба відповісти на всі питання.`;
+        const allowed = maxMistakes(this.test().questions.length);
+        if (mistakes <= allowed) {
+            return `${sentence} Треба відповісти на всі питання.`;
+        }
+        return allowed ? `${sentence} Можна не більше ${allowed}.` : `${sentence} Тут помилятися не можна.`;
     });
 
     public readonly retry = computed(() => {

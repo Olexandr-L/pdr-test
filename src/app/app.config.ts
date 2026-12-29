@@ -17,6 +17,7 @@ import { TestsState } from './core/storages/tests/tests.state';
 import { ProgressState } from './core/storages/progress/progress.state';
 import { AnswersState } from './core/storages/answers/answers.state';
 import { withPersistence } from './core/persistence/storage-plugin.config';
+import { TabSyncService } from './core/persistence/tab-sync.service';
 import { PageTitleStrategy } from './core/page-title.strategy';
 import { CloudSyncService } from './core/cloud/cloud-sync.service';
 
@@ -47,6 +48,8 @@ export const appConfig: ApplicationConfig = {
             [QuestionsState, TestsState, ProgressState, AnswersState],
             withPersistence(),
         ),
+        // Before the cloud: data saved in another tab must be in place when an account question is answered there.
+        provideAppInitializer(() => inject(TabSyncService).init()),
         provideAppInitializer(() => inject(CloudSyncService).init()),
         provideHttpClient(),
         // The app and the texts are saved on the device, pictures as they are viewed: see ngsw-config.json.

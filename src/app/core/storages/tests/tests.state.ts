@@ -3,6 +3,7 @@ import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { TestsActions } from './tests.action';
 import { CloudActions } from '@app/core/cloud/cloud.actions';
+import { PersistedDataActions } from '@app/core/persistence/persisted-data.actions';
 
 @State<TestData[]>({
     name: 'tests',
@@ -27,8 +28,8 @@ export class TestsState {
         setState([...getState(), test]);
     }
 
-    @Action(CloudActions.Merge)
-    merge({ setState }: StateContext<TestData[]>, { data }: CloudActions.Merge) {
+    @Action([CloudActions.Merge, PersistedDataActions.Replace])
+    merge({ setState }: StateContext<TestData[]>, { data }: CloudActions.Merge | PersistedDataActions.Replace) {
         if (data.tests) {
             setState(data.tests);
         }

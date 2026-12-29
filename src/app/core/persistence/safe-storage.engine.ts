@@ -64,6 +64,19 @@ export class SafeStorageEngine implements StorageEngine {
         this._writeFailed.set(this.storage === null || this.failedKeys.size > 0);
     }
 
+    /**
+     * The value another tab has put under the key since this one last read or wrote it; null if there is none.
+     * A value that could not be written here is newer than what is stored, so it is kept.
+     */
+    public takeExternalChange(key: string): string | null {
+        if (!this.storage || this.failedKeys.has(key)) {
+            return null;
+        }
+        const known = this.values.get(key);
+        const value = this.getItem(key);
+        return value === known ? null : value;
+    }
+
     /** The latest value of a key without touching localStorage again if it was already read. */
     private current(key: string): string | null {
         return this.values.has(key) ? this.values.get(key)! : this.getItem(key);

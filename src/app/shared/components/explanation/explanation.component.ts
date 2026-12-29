@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 import { Store } from '@ngxs/store';
 import { QuestionWithCategory } from '@app/core/interfaces/questions.interfaces';
@@ -67,7 +67,11 @@ export class ExplanationComponent {
 
     constructor() {
         inject(Store).dispatch(new QuestionsActions.Load());
-        this.rulesService.load();
+        // With every question: the excerpts that did not load earlier are tried again.
+        effect(() => {
+            this.question();
+            untracked(() => this.rulesService.load());
+        });
 
         effect((onCleanup) => {
             const needed =

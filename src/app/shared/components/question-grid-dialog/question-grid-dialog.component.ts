@@ -16,14 +16,15 @@ export interface QuestionGridData {
 /** All questions of the run at once; a bottom sheet on phones. Emits the chosen index, if any. */
 export function openQuestionGrid(dialog: MatDialog, data: QuestionGridData): Observable<number> {
     return dialog
-        .open<QuestionGridDialogComponent, QuestionGridData, number>(QuestionGridDialogComponent, {
+        .open<QuestionGridDialogComponent, QuestionGridData, number | ''>(QuestionGridDialogComponent, {
             data,
             width: '620px',
             panelClass: 'sheet',
             autoFocus: '[aria-current]',
         })
         .afterClosed()
-        .pipe(filter((index) => index !== undefined));
+        // "Закрити" closes with an empty string (mat-dialog-close without a value), Escape with undefined.
+        .pipe(filter((index) => typeof index === 'number'));
 }
 
 @Component({
