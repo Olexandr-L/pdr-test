@@ -1,4 +1,40 @@
 <section class="card">
+    <div class="head">
+        <h2>☁️ Хмара</h2>
+        <span class="status" [class]="cloudStatus()">{{ cloudLabels[cloudStatus()] }}</span>
+    </div>
+
+    @if (cloudUser(); as user) {
+        <p class="summary">{{ user.name || user.email }}@if (user.name && user.email) { · {{ user.email }} }</p>
+        <p class="hint">
+            Результати й прогрес зберігаються у вашому Google-акаунті та синхронізуються між пристроями.
+            Якщо браузер очистить дані сайту, просто увійдіть знову — усе повернеться.
+        </p>
+        <div class="actions">
+            @if (cloudStatus() === 'error') {
+                <button matButton="filled" (click)="cloud.retry()">Спробувати ще раз</button>
+            }
+            <button matButton="outlined" (click)="cloud.signOut()">Вийти</button>
+        </div>
+    } @else {
+        <p class="hint">
+            Увійдіть через Google, щоб результати й прогрес зберігалися в хмарі: вони не зникнуть, навіть якщо
+            браузер очистить дані сайту, і будуть доступні на всіх ваших пристроях.
+        </p>
+        <div class="actions">
+            <button matButton="filled" [disabled]="cloudStatus() !== 'signedOut' || cloud.signingIn()"
+                (click)="cloud.signIn()">
+                Увійти через Google
+            </button>
+        </div>
+    }
+
+    @if (cloud.error(); as error) {
+        <p class="warning">{{ error }}</p>
+    }
+</section>
+
+<section class="card">
     <h2>Зараз збережено</h2>
     <p class="summary">{{ describe(current()) }}</p>
 

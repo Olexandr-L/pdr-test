@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { CLOUD_STATUS_LABELS, CloudSyncService } from '@app/core/cloud/cloud-sync.service';
 import { BackupMeta, BackupReason } from '@app/core/persistence/backup.db';
 import { BackupService } from '@app/core/persistence/backup.service';
 import { DataSummary, isEmptySummary, summarize } from '@app/core/persistence/persisted-data';
@@ -44,6 +45,11 @@ export class BackupComponent {
     private readonly store = inject(Store);
     private readonly dialog = inject(MatDialog);
     private readonly snackBar = inject(MatSnackBar);
+
+    public readonly cloud = inject(CloudSyncService);
+    public readonly cloudStatus = this.cloud.status;
+    public readonly cloudUser = this.cloud.user;
+    public readonly cloudLabels = CLOUD_STATUS_LABELS;
 
     public readonly available = this.backup.available;
     public readonly writeFailed = inject(SafeStorageEngine).writeFailed;

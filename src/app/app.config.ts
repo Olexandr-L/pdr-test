@@ -9,6 +9,7 @@ import { TestsState } from './core/storages/tests/tests.state';
 import { ProgressState } from './core/storages/progress/progress.state';
 import { withPersistence } from './core/persistence/storage-plugin.config';
 import { BackupService } from './core/persistence/backup.service';
+import { CloudSyncService } from './core/cloud/cloud-sync.service';
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -19,6 +20,8 @@ export const appConfig: ApplicationConfig = {
             withPersistence(),
         ),
         provideAppInitializer(() => inject(BackupService).init()),
+        // After the backups: the cloud is merged into data that is already recovered.
+        provideAppInitializer(() => inject(CloudSyncService).init()),
         provideHttpClient(),
         {
             provide: LOCALE_ID,
