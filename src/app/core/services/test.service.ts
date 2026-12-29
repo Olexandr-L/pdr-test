@@ -278,7 +278,7 @@ export class TestService {
         answers.push(...added.map(() => ({} as UserAnswer)));
 
         // Nothing usable (the saved questions are gone from the database): start over, but keep the
-        // saved record; it is replaced with the first answer, and a backup is made before that.
+        // saved record; it is replaced only with the first answer.
         if (!answers.some(isAnswered)) {
             return false;
         }

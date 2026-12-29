@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { ProgressActions } from './progress.action';
-import { BackupActions } from '@app/core/persistence/backup.actions';
+import { CloudActions } from '@app/core/cloud/cloud.actions';
 import type { ProgressMap } from '@app/core/persistence/persisted-data';
 
 /** Key is the topic id. */
@@ -37,8 +37,8 @@ export class ProgressState {
         setState(rest);
     }
 
-    @Action(BackupActions.Restore)
-    restore({ setState }: StateContext<ProgressStateModel>, { data }: BackupActions.Restore) {
+    @Action(CloudActions.Merge)
+    merge({ setState }: StateContext<ProgressStateModel>, { data }: CloudActions.Merge) {
         if (data.progress) {
             setState(data.progress);
         }

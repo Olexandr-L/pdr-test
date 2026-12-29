@@ -3,7 +3,7 @@ import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { TestsActions } from './tests.action';
 import { getMistakeRefs } from '@app/core/utils/test.utils';
-import { BackupActions } from '@app/core/persistence/backup.actions';
+import { CloudActions } from '@app/core/cloud/cloud.actions';
 
 @State<TestData[]>({
     name: 'tests',
@@ -33,8 +33,8 @@ export class TestsState {
         setState([...getState(), test]);
     }
 
-    @Action(BackupActions.Restore)
-    restore({ setState }: StateContext<TestData[]>, { data }: BackupActions.Restore) {
+    @Action(CloudActions.Merge)
+    merge({ setState }: StateContext<TestData[]>, { data }: CloudActions.Merge) {
         if (data.tests) {
             setState(data.tests);
         }

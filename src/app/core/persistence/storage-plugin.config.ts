@@ -28,8 +28,7 @@ function serialize(value: unknown): string {
  *
  * Reading never fails: a value that cannot be parsed or has a wrong shape becomes the default
  * (or keeps its valid records) instead of the plugin's `{}`, which broke the results list.
- * The unreadable original stays in storage until the backup service has saved it and tried
- * to recover from a backup (see BackupService.init).
+ * What is lost locally comes back from the cloud after signing in (see CloudSyncService).
  */
 export function withPersistence(): EnvironmentProviders {
     return makeEnvironmentProviders([

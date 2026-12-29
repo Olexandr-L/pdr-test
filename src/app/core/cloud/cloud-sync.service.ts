@@ -2,10 +2,10 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { combineLatest, Subscription } from 'rxjs';
 import type { TestData } from '../interfaces/questions.interfaces';
-import { BackupActions } from '../persistence/backup.actions';
 import { PersistedData, sanitizeProgress, sanitizeTests } from '../persistence/persisted-data';
 import { ProgressState } from '../storages/progress/progress.state';
 import { TestsState } from '../storages/tests/tests.state';
+import { CloudActions } from './cloud.actions';
 import { CloudProgress, isTombstone, mergeCloudIntoLocal, pendingPushes } from './cloud-merge';
 import type { CloudClient, CloudUser, SnapshotInfo } from './firebase-client';
 import { firebaseConfig } from './firebase.config';
@@ -87,6 +87,24 @@ function parseCloudProgress(items: unknown[]): Record<number, CloudProgress> {
 }
 
 const topicsOf = (data: PersistedData) => new Set(Object.keys(data.progress).map(Number));
+
+let legacyBackupsDropped = false;
+
+/**
+ * Earlier versions kept restore points in IndexedDB ("pdr-backups"). The cloud replaces them:
+ * the database is deleted, but only once the data has reached the cloud.
+ */
+function dropLegacyBackups() {
+    if (legacyBackupsDropped) {
+        return;
+    }
+    legacyBackupsDropped = true;
+    try {
+        indexedDB?.deleteDatabase('pdr-backups');
+    } catch {
+        // Nothing to clean up, or IndexedDB is not available.
+    }
+}
 
 /**
  * Keeps results and topic progress in Firestore, under the signed-in Google account.
@@ -203,6 +221,7 @@ export class CloudSyncService {
                 this._status.set('syncing');
             } else {
                 this._status.set('synced');
+                dropLegacyBackups();
             }
         };
 
@@ -262,7 +281,7 @@ export class CloudSyncService {
             }
             const merged = mergeCloudIntoLocal(local(), cloudTests.values(), cloudProgress);
             if (merged) {
-                this.store.dispatch(new BackupActions.Restore(merged));
+                this.store.dispatch(new CloudActions.Merge(merged));
             }
             knownTopics ??= topicsOf(local());
             schedulePush(0);

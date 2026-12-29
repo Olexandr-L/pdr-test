@@ -1,13 +1,5 @@
 import { Injectable, signal } from '@angular/core';
 import { StorageEngine } from '@ngxs/storage-plugin';
-import { Subject } from 'rxjs';
-
-export interface StorageWrite {
-    key: string;
-    /** The value before this write; null if there was none. */
-    previous: string | null;
-    value: string;
-}
 
 /** localStorage, or null when the browser refuses access to it (blocked site data, some private modes). */
 function openLocalStorage(): Storage | null {
@@ -25,10 +17,9 @@ function openLocalStorage(): Storage | null {
  *
  * - Never throws. Safari may refuse storage access or run out of quota; the plugin then
  *   loses the write silently. Here the app keeps working from memory, and the failure is
- *   reported (`writeFailed`) so the user can be warned and backups keep the data.
+ *   reported (`writeFailed`) so the user can be warned.
  * - Skips writes of unchanged values: the plugin writes every persisted key after every
  *   action, including the whole results history on each click.
- * - Reports every change (`writes`), for backups.
  */
 @Injectable({ providedIn: 'root' })
 export class SafeStorageEngine implements StorageEngine {
@@ -41,8 +32,6 @@ export class SafeStorageEngine implements StorageEngine {
     private readonly _writeFailed = signal(this.storage === null);
     /** true while the latest data is kept only in memory. */
     public readonly writeFailed = this._writeFailed.asReadonly();
-
-    public readonly writes = new Subject<StorageWrite>();
 
     public getItem(key: string): string | null {
         if (this.storage) {
@@ -73,14 +62,10 @@ export class SafeStorageEngine implements StorageEngine {
             this.failedKeys.add(key);
         }
         this._writeFailed.set(this.storage === null || this.failedKeys.size > 0);
-
-        if (previous !== value) {
-            this.writes.next({ key, previous, value });
-        }
     }
 
     /** The latest value of a key without touching localStorage again if it was already read. */
-    public current(key: string): string | null {
+    private current(key: string): string | null {
         return this.values.has(key) ? this.values.get(key)! : this.getItem(key);
     }
 

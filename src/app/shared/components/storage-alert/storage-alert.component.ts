@@ -1,35 +1,36 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { CloudSyncService } from '@app/core/cloud/cloud-sync.service';
-import { BackupService } from '@app/core/persistence/backup.service';
 import { SafeStorageEngine } from '@app/core/persistence/safe-storage.engine';
 
-/** Tells the user when progress is not being saved, was restored from a backup, or could be kept in the cloud. */
+/** Asks to sign in to the cloud, and warns when progress is not being saved or synced. */
 @Component({
     selector: 'app-storage-alert',
-    imports: [MatButtonModule, RouterLink, DatePipe],
+    imports: [MatButtonModule],
     template: `
-        @if (writeFailed()) {
+        @if (writeFailed() && !cloud.signedIn()) {
             <div class="alert warning" role="alert">
-                <span>⚠️ Браузер не дає зберегти прогрес на цьому пристрої. Збережіть копію у файл, щоб його не втратити.</span>
-                <a matButton routerLink="/backup">Резервні копії</a>
+                <span>⚠️ Браузер не дає зберегти прогрес на цьому пристрої. Увійдіть через Google, щоб він зберігався в хмарі.</span>
+                <button matButton="filled" [disabled]="!canSignIn()" (click)="cloud.signIn()">Увійти</button>
             </div>
-        }
-        @if (suggestCloud()) {
+        } @else if (suggestSignIn()) {
             <div class="alert info" role="status">
                 <span>☁️ Увійдіть через Google, щоб прогрес зберігався в хмарі й не зникав, навіть якщо браузер очистить дані сайту.</span>
                 <span class="buttons">
-                    <button matButton="filled" [disabled]="cloud.signingIn()" (click)="cloud.signIn()">Увійти</button>
-                    <button matButton (click)="cloudDismissed.set(true)">Пізніше</button>
+                    <button matButton="filled" [disabled]="!canSignIn()" (click)="cloud.signIn()">Увійти</button>
+                    <button matButton (click)="dismissed.set(true)">Пізніше</button>
                 </span>
             </div>
         }
-        @if (recovered(); as backup) {
-            <div class="alert info" role="status">
-                <span>Збережені дані були втрачені й відновлені з резервної копії від {{ backup.createdAt | date: 'short' }}.</span>
-                <button matButton (click)="dismissed.set(true)">OK</button>
+        @if (cloud.signedIn() && cloud.status() === 'error') {
+            <div class="alert warning" role="alert">
+                <span>⚠️ {{ cloud.error() || 'Не вдалося синхронізувати з хмарою.' }}</span>
+                <button matButton (click)="cloud.retry()">Спробувати ще раз</button>
+            </div>
+        }
+        @if (signInError(); as error) {
+            <div class="alert warning" role="alert">
+                <span>⚠️ {{ error }}</span>
             </div>
         }
     `,
@@ -65,13 +66,14 @@ import { SafeStorageEngine } from '@app/core/persistence/safe-storage.engine';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StorageAlertComponent {
-    private readonly backup = inject(BackupService);
-
-    public readonly writeFailed = inject(SafeStorageEngine).writeFailed;
     public readonly cloud = inject(CloudSyncService);
-    protected readonly dismissed = signal(false);
+    public readonly writeFailed = inject(SafeStorageEngine).writeFailed;
+
     /** Until the page is reloaded: after the browser wipes the data, the prompt comes back, which is the point. */
-    protected readonly cloudDismissed = signal(false);
-    public readonly suggestCloud = computed(() => this.cloud.status() === 'signedOut' && !this.cloudDismissed());
-    public readonly recovered = computed(() => (this.dismissed() ? null : this.backup.recovered()));
+    protected readonly dismissed = signal(false);
+
+    public readonly canSignIn = computed(() => this.cloud.status() === 'signedOut' && !this.cloud.signingIn());
+    public readonly suggestSignIn = computed(() => this.cloud.status() === 'signedOut' && !this.dismissed());
+    /** A failed sign-in (blocked popup, no internet...); sync errors are shown above. */
+    public readonly signInError = computed(() => (this.cloud.signedIn() ? null : this.cloud.error()));
 }
