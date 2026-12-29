@@ -59,6 +59,9 @@ html {
   --app-bad: light-dark(#b8360a, #ffb294);
   --app-bad-bg: light-dark(#fdebe3, #43200f);
 
+  // Found words in the rules.
+  --app-match: light-dark(#ffe08a, #6b5200);
+
   --app-width: 960px;
   --app-gutter: 16px;
   --app-transition: 180ms cubic-bezier(0.2, 0, 0, 1);
@@ -170,6 +173,22 @@ h3 {
     max-width: none !important;
     --mat-dialog-container-shape: 20px 20px 0 0;
   }
+}
+
+// The act reader fills the screen on phones.
+@media (max-width: 599px) {
+  .cdk-overlay-pane.reader-pane {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    --mat-dialog-container-shape: 0;
+  }
+}
+
+// Matches in the open act, see ActReaderComponent.
+::highlight(act-search) {
+  background-color: var(--app-match);
 }
 
 .cdk-overlay-pane.image-pane {

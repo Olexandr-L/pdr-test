@@ -1,0 +1,76 @@
+<h1 class="page-title">Правила й закони</h1>
+<p class="page-lead">Тексти, на яких побудовані питання</p>
+
+<app-search-field label="Слово або номер пункту" [(query)]="query" (focusin)="loadAll()" />
+
+@if (searching()) {
+    <p class="status" role="status">{{ status() }}</p>
+    @for (group of results(); track group.act.doc) {
+        <section>
+            <h2>{{ group.act.title }}</h2>
+            <ul class="hits">
+                @for (hit of group.hits; track hit.index) {
+                    <li>
+                        <button aria-haspopup="dialog" (click)="open(group.act.doc, { at: hit.index, q: query() })">
+                            <app-search-hit [hit]="hit" />
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (group.total > group.hits.length) {
+                <button matButton="tonal" class="more" aria-haspopup="dialog"
+                    (click)="open(group.act.doc, { at: group.hits[0].index, q: query() })">Усі збіги в тексті: {{ group.total }}</button>
+            }
+        </section>
+    }
+} @else {
+    <section>
+        <h2>Тексти</h2>
+        <ul class="acts">
+            @for (act of acts; track act.doc) {
+                <li>
+                    <button aria-haspopup="dialog" (click)="open(act.doc)">
+                        <span class="text">
+                            <strong>{{ act.title }}</strong>
+                            <span>{{ act.description }}</span>
+                        </span>
+                        <app-icon name="chevron-right" />
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (!failed()) {
+        <section>
+            <h2>Знаки й розмітка</h2>
+            <ul class="signs">
+                @for (group of signs(); track group.index) {
+                    <li>
+                        <button aria-haspopup="dialog" (click)="open('pdr', { at: group.index })">
+                            <span class="plate"><img [src]="group.image" alt="" /></span>
+                            <span>{{ group.title }}</span>
+                        </button>
+                    </li>
+                } @empty {
+                    @for (item of placeholders; track item) {
+                        <li class="placeholder"></li>
+                    }
+                }
+            </ul>
+        </section>
+
+        <section class="sections">
+            <h2>ПДР за розділами</h2>
+            <ol>
+                @for (section of sections(); track section.index) {
+                    <li>
+                        <button aria-haspopup="dialog" (click)="open('pdr', { at: section.index })">
+                            <span class="num">{{ section.num }}</span>{{ section.title }}
+                        </button>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+}

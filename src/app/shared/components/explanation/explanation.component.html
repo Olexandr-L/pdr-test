@@ -1,12 +1,24 @@
+<ng-template #linked let-items>
+    @for (part of items; track $index) {
+        @if (part.link; as link) {
+            <a [href]="link.href" [title]="link.title" aria-haspopup="dialog" (click)="follow($event, link.target)">{{ part.text }}</a>
+        } @else {
+            <ng-container>{{ part.text }}</ng-container>
+        }
+    }
+</ng-template>
+
 @if (explanation()) {
-    <p class="text">{{ explanation() }}</p>
+    <p class="text"><ng-container [ngTemplateOutlet]="linked" [ngTemplateOutletContext]="{ $implicit: parts() }" /></p>
 }
 
 @for (rule of rules(); track rule.ref) {
     <!-- The first excerpt is open; the rest are one tap away, so the answer is not buried in legal text. -->
     <details class="rule" [open]="$first">
         <summary><app-icon name="chevron-right" />{{ rule.title }}</summary>
-        <blockquote>{{ rule.text }}</blockquote>
-        <a [href]="rule.url" target="_blank" rel="noopener">Відкрити на сайті Ради <app-icon name="external" /></a>
+        <blockquote><ng-container [ngTemplateOutlet]="linked" [ngTemplateOutletContext]="{ $implicit: rule.parts }" /></blockquote>
+        <button class="read" aria-haspopup="dialog" (click)="read(rule)">
+            <app-icon name="law" />Читати в тексті {{ actName(rule.doc) }}
+        </button>
     </details>
 }

@@ -21,8 +21,10 @@ export interface RuleDocument {
 
 export interface ResolvedRule {
     ref: string;
+    doc: string;
+    /** Entry key in the document, e.g. "2.3 б". */
+    key: string;
     /** "ПДР, п. 2.3 «б»" */
     title: string;
     text: string;
-    url: string;
 }

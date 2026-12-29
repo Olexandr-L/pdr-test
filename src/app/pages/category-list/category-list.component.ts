@@ -8,7 +8,7 @@ import { QuestionsActions } from '@app/core/storages/questions/questions.action'
 import { QuestionsState } from '@app/core/storages/questions/questions.state';
 import { isAnswered } from '@app/core/utils/test.utils';
 import { countMistakesText, countQuestions } from '@app/core/utils/text.utils';
-import { IconComponent } from '@app/shared/components/icon/icon.component';
+import { SearchFieldComponent } from '@app/shared/components/search-field/search-field.component';
 import { Store } from '@ngxs/store';
 
 /** For the search: case and the kind of apostrophe do not matter. */
@@ -16,7 +16,7 @@ const normalize = (text: string) => text.toLocaleLowerCase('uk-UA').replace(/[ʼ
 
 @Component({
     selector: 'app-category-list',
-    imports: [MatButtonModule, RouterLink, IconComponent],
+    imports: [MatButtonModule, RouterLink, SearchFieldComponent],
     templateUrl: './category-list.component.html',
     styleUrl: './category-list.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

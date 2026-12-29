@@ -48,6 +48,11 @@ export const routes: Routes = [
         data: { mode: 'learning', focus: true },
     },
     {
+        path: 'acts',
+        loadComponent: () => import('./pages/act-list/act-list.component').then((m) => m.ActListComponent),
+        title: 'Правила й закони',
+    },
+    {
         path: 'mistakes',
         loadComponent: loadTest,
         title: 'Робота над помилками',

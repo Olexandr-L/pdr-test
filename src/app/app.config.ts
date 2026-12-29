@@ -1,6 +1,7 @@
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
     provideRouter,
+    Router,
     TitleStrategy,
     withInMemoryScrolling,
     withRouterConfig,
@@ -18,12 +19,24 @@ import { withPersistence } from './core/persistence/storage-plugin.config';
 import { PageTitleStrategy } from './core/page-title.strategy';
 import { CloudSyncService } from './core/cloud/cloud-sync.service';
 
+const pathOf = (url: string) => url.split(/[?#]/)[0];
+
 export const appConfig: ApplicationConfig = {
     providers: [
         provideBrowserGlobalErrorListeners(),
         provideRouter(
             routes,
-            withViewTransitions({ skipInitialTransition: true }),
+            withViewTransitions({
+                skipInitialTransition: true,
+                // Only the query changes when an act opens over the page: the dialog has its own animation.
+                onViewTransitionCreated: ({ transition }) => {
+                    const router = inject(Router);
+                    const target = router.currentNavigation()?.finalUrl;
+                    if (target && pathOf(router.serializeUrl(target)) === pathOf(router.url)) {
+                        transition.skipTransition();
+                    }
+                },
+            }),
             withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
             // Keeps the browser history right when leaving an exam with "Back" is cancelled.
             withRouterConfig({ canceledNavigationResolution: 'computed' }),

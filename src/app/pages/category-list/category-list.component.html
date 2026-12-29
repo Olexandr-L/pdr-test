@@ -7,11 +7,7 @@
     }
 </p>
 
-<div class="search">
-    <app-icon name="search" />
-    <input type="search" aria-label="Знайти тему" placeholder="Знайти тему" autocomplete="off" enterkeyhint="search"
-        [value]="query()" (input)="query.set($any($event.target).value)" />
-</div>
+<app-search-field label="Знайти тему" [(query)]="query" />
 
 @for (group of groups(); track group.title) {
     <section>

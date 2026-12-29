@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } fro
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { ActReaderService } from './core/services/act-reader.service';
 import { ThemeService } from './core/theme/theme.service';
 import { AccountMenuComponent } from './shared/components/account-menu/account-menu.component';
 import { IconComponent, IconName } from './shared/components/icon/icon.component';
@@ -36,12 +37,14 @@ export class App {
   protected readonly nav: NavItem[] = [
     { label: 'Головна', link: '/', icon: 'home' },
     { label: 'Теми', link: '/category-list', icon: 'book' },
+    { label: 'Правила', link: '/acts', icon: 'law' },
     { label: 'Результати', link: '/result', icon: 'chart' },
   ];
 
   constructor() {
     // Applies the saved theme.
     inject(ThemeService);
+    inject(ActReaderService).init();
   }
 
   /** A plain "#main" link would navigate to <base href>. */

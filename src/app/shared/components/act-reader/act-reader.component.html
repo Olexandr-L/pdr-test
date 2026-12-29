@@ -1,0 +1,133 @@
+<header>
+    @if (fromQuestion && wide()) {
+        <button matButton="tonal" (click)="close()"><app-icon matButtonIcon name="arrow-left" />Назад до питання</button>
+    } @else {
+        <button class="icon-button" [attr.aria-label]="covered() ? 'Назад до тексту' : fromQuestion ? 'Назад до питання' : 'Закрити'"
+            (click)="back()">
+            <app-icon [name]="wide() ? 'cross' : 'arrow-left'" />
+        </button>
+    }
+    <div class="heading">
+        <h2>{{ act.title }}</h2>
+        @if (!wide() && currentTitle(); as title) {
+            <p>{{ covered() ? 'Зміст і пошук' : title }}</p>
+        }
+    </div>
+    @if (!wide() && !covered() && text()) {
+        <button class="icon-button" aria-label="Знайти в тексті" (click)="openPanel(true)"><app-icon name="search" /></button>
+        <button class="icon-button" aria-label="Зміст" (click)="openPanel(false)"><app-icon name="list" /></button>
+    }
+</header>
+
+<div class="body">
+    @if (text()) {
+        <app-act-contents
+            [class.over]="!wide()"
+            [class.open]="covered()"
+            [sections]="sections()"
+            [hits]="hits()"
+            [current]="current()"
+            [picked]="picked()"
+            [(query)]="query"
+            (sectionOpen)="goToSection($event)"
+            (hitOpen)="goToHit($event)"
+            (firstOpen)="goToFirstHit()"
+        />
+    }
+
+    <div #content class="content" tabindex="0" role="region" [attr.aria-label]="act.title" [inert]="covered()">
+        @if (text(); as text) {
+            <p class="source">
+                Редакція від {{ text.edition | date: 'dd.MM.yyyy' }}.
+                <a [href]="officialUrl()" target="_blank" rel="noopener">Сайт Ради <app-icon name="external" /></a>
+            </p>
+            @for (line of lines(); track $index; let index = $index) {
+                @switch (line.level) {
+                    @case (1) {
+                        <h3 [attr.data-index]="$index" [class.marked]="isMarked($index)">{{ line.text }}</h3>
+                    }
+                    @case (2) {
+                        <h4 [attr.data-index]="$index" [class.marked]="isMarked($index)">{{ line.text }}</h4>
+                    }
+                    @default {
+                        <div
+                            class="block"
+                            [attr.data-index]="$index"
+                            [class.beside]="line.images?.length === 1 && line.images![0].width <= 100"
+                            [class.marked]="isMarked($index)"
+                        >
+                            <p [class]="line.kind">
+                                @if (line.lead) {<b>{{ line.lead }}</b>&ngsp;}
+                                @for (part of line.parts; track $index) {
+                                    @if (part.link; as link) {
+                                        <a class="ref" [href]="link.href" [title]="link.title"
+                                            (click)="follow($event, index, link.target)">{{ part.text }}</a>
+                                    } @else {
+                                        <ng-container>{{ part.text }}</ng-container>
+                                    }
+                                }
+                            </p>
+                            @if (line.images; as images) {
+                                <div class="pictures">
+                                    @for (image of images; track image.src) {
+                                        <figure>
+                                            <img
+                                                loading="lazy"
+                                                decoding="async"
+                                                [src]="image.src"
+                                                [width]="image.width"
+                                                [height]="image.height"
+                                                [alt]="image.alt"
+                                            />
+                                            @if (image.label) {
+                                                <figcaption aria-hidden="true">{{ image.label }}</figcaption>
+                                            }
+                                        </figure>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            }
+            @if (text.credits; as credits) {
+                <p class="source">
+                    Зображення знаків і розмітки:
+                    <a href="https://commons.wikimedia.org/wiki/Category:Diagrams_of_road_signs_of_Ukraine" target="_blank" rel="noopener"
+                        >Вікісховище <app-icon name="external" /></a
+                    >, додатки до Правил, проєкт ДСТУ 2587, питання тесту.
+                    @for (credit of credits; track credit.author) {
+                        {{ credit.numbers.join(', ') }}: {{ credit.author }}, {{ credit.license }}.
+                    }
+                    <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.uk" target="_blank" rel="noopener"
+                        >Умови CC BY-SA 4.0 <app-icon name="external" /></a
+                    >
+                </p>
+            }
+        } @else if (failed()) {
+            <div class="empty-state" role="alert">
+                <h3>Текст не завантажився</h3>
+                <p>Перевір інтернет і спробуй ще раз.</p>
+                <div class="buttons"><button matButton="filled" (click)="load()">Спробувати ще раз</button></div>
+            </div>
+        } @else {
+            <div class="skeleton" role="status" aria-label="Завантаження тексту">
+                @for (width of [45, 100, 96, 70, 100, 92, 98, 40]; track $index) {
+                    <span [style.width.%]="width"></span>
+                }
+            </div>
+        }
+    </div>
+
+    @if (backLabel() && !covered()) {
+        <button matButton="elevated" class="return" (click)="returnBack()">
+            <app-icon matButtonIcon name="arrow-left" />{{ backLabel() }}
+        </button>
+    }
+</div>
+
+@if (fromQuestion && !wide() && !covered()) {
+    <footer>
+        <button matButton="filled" (click)="close()">Назад до питання</button>
+    </footer>
+}

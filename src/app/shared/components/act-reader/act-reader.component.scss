@@ -1,0 +1,270 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--app-ink);
+}
+
+header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    min-height: 60px;
+    padding: env(safe-area-inset-top) 10px 0;
+    border-bottom: 1px solid var(--app-line);
+}
+
+.heading {
+    flex: 1;
+    min-width: 0;
+
+    h2,
+    p {
+        margin: 0;
+        overflow: hidden;
+        font: 800 16px/1.3 'Manrope', sans-serif;
+        text-overflow: ellipsis;
+        text-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    p {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--app-ink-soft);
+    }
+}
+
+.body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+app-act-contents {
+    flex: 0 0 320px;
+    border-right: 1px solid var(--app-line);
+
+    // No room next to the text: covers it. Hidden with visibility, so the list keeps its scroll position.
+    &.over {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border: 0;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity var(--app-transition), transform var(--app-transition), visibility 0s 180ms;
+    }
+
+    &.over.open {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition: opacity var(--app-transition), transform var(--app-transition);
+    }
+}
+
+// Positioned: the blocks' offsetTop is counted from here.
+.content {
+    --column: 68ch;
+
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 20px 72px;
+
+    &:focus-visible {
+        outline: 2px solid var(--app-line-strong);
+        outline-offset: -2px;
+    }
+
+    @media (min-width: 900px) {
+        padding: 12px 40px 64px;
+    }
+
+    h3,
+    h4,
+    p,
+    .block {
+        max-width: var(--column);
+        overflow-wrap: anywhere;
+    }
+
+    h3 {
+        margin: 40px 0 14px;
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    h4 {
+        margin: 28px 0 10px;
+        font: 800 17px/1.4 'Manrope', sans-serif;
+    }
+
+    p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.6;
+        white-space: pre-line;
+    }
+
+    .block {
+        margin: 0 0 10px;
+    }
+
+    // A numbered clause starts a new thought, its items stay close to it.
+    .block:has(> .clause) {
+        margin-top: 18px;
+    }
+
+    b {
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .item {
+        padding-left: 28px;
+        text-indent: -28px;
+
+        b {
+            display: inline-block;
+            min-width: 24px;
+            text-indent: 0;
+        }
+    }
+
+    // One sign: always in the same column, so the signs can be scanned from top to bottom.
+    .beside {
+        display: grid;
+        grid-template-columns: 1fr 88px;
+        gap: 16px;
+        align-items: start;
+
+        .pictures {
+            grid-area: 1 / 2;
+            justify-content: center;
+            margin: 2px 0 0;
+        }
+
+        p {
+            grid-area: 1 / 1;
+        }
+    }
+
+    .pictures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    figure {
+        max-width: 100%;
+        margin: 0;
+        text-align: center;
+    }
+
+    // White in both themes: signs and markings are drawn for a light background.
+    img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+        padding: 6px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #fff;
+    }
+
+    figcaption {
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--app-ink-soft);
+    }
+
+    .marked {
+        // Drawn around the text, which stays in line with the rest.
+        border-radius: 4px;
+        background: var(--mat-sys-secondary-container);
+        box-shadow: 0 0 0 8px var(--mat-sys-secondary-container);
+
+        figcaption {
+            color: inherit;
+        }
+    }
+
+    .source {
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--app-ink-soft);
+    }
+
+    // A reference to a clause, a sign or a marking.
+    .ref {
+        color: var(--mat-sys-primary);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        white-space: nowrap;
+
+        &:hover {
+            text-decoration-thickness: 2px;
+        }
+    }
+
+    .source a {
+        --icon-size: 14px;
+
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: inherit;
+        font-weight: 700;
+    }
+}
+
+// Over the text, where the thumb is.
+.return {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1;
+}
+
+.skeleton {
+    display: grid;
+    gap: 14px;
+    max-width: 68ch;
+    padding-top: 24px;
+    // Not shown for a quick load.
+    animation: appear 200ms 250ms both;
+
+    span {
+        height: 16px;
+        border-radius: 6px;
+        background: var(--app-surface-dim);
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+footer {
+    display: flex;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--app-line);
+
+    --mat-button-filled-container-height: 48px;
+
+    button {
+        flex: 1;
+    }
+}
