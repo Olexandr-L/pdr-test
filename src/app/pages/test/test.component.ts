@@ -20,6 +20,7 @@ const TITLES: Record<TestMode, string> = {
 	categoryExam: 'Іспит',
 	learning: 'Тема',
 	mistakes: 'Робота над помилками',
+	daily: 'Повторення на сьогодні',
 };
 
 /** A single page for all modes; the mode is set in the route data. */
@@ -66,8 +67,8 @@ export class TestComponent implements OnInit {
 
 	public readonly hasUnanswered = computed(() => this.answers().some((answer) => !isAnswered(answer)));
 
-	/** "Робота над помилками" is finished only when every question is answered. */
-	public readonly canFinish = computed(() => this.mode() !== 'mistakes' || !this.hasUnanswered());
+	/** Sets of questions to repeat are finished only when every question is answered. */
+	public readonly canFinish = computed(() => !['mistakes', 'daily'].includes(this.mode()) || !this.hasUnanswered());
 
 	private readonly isLast = computed(() => this.currentQuestionIndex() >= this.questionsCount() - 1);
 

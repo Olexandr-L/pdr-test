@@ -62,6 +62,7 @@ export class SummaryComponent {
                     ? { label: 'До тем', link: '/category-list' }
                     : { label: 'Пройти тему ще раз', link: `/category/${categoryId}` };
             case 'mistakes':
+            case 'daily':
                 return { label: 'На головну', link: '/' };
         }
     });

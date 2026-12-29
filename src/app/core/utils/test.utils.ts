@@ -24,6 +24,7 @@ export const TEST_MODE_LABELS: Record<TestMode, string> = {
     categoryExam: 'Іспит по темі',
     learning: 'Навчання',
     mistakes: 'Помилки',
+    daily: 'Повторення на сьогодні',
 };
 
 export function isExamMode(mode: TestMode): boolean {
@@ -80,7 +81,7 @@ export function summarizeTest(test: TestData): TestSummary {
 
 const refKey = (categoryId: number, questionId: number) => `${categoryId}:${questionId}`;
 
-interface LatestResult {
+export interface LatestResult {
     ref: QuestionRef;
     isCorrect: boolean;
     at: number;
@@ -94,7 +95,7 @@ interface LatestResult {
  * "Latest" is by the time of the answer; answers saved before it was recorded fall back to the
  * time the run was finished (its id).
  */
-function latestResults(tests: TestData[], log: AnswerRecord[]): LatestResult[] {
+export function latestResults(tests: TestData[], log: AnswerRecord[]): LatestResult[] {
     const lastResult = new Map<string, LatestResult>();
 
     const add = (categoryId: number, questionId: number, isCorrect: boolean, at: number) => {

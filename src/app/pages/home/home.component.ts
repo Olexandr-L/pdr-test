@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   AnswerMark,
@@ -12,8 +12,11 @@ import {
 } from '@app/core/utils/test.utils';
 import { count, countQuestions } from '@app/core/utils/text.utils';
 import { categories } from '@app/core/maps/categories.map';
-import { selectMistakes } from '@app/core/storages/answers/answers.state';
+import { planDay } from '@app/core/utils/review.utils';
+import { AnswersState, selectMistakes } from '@app/core/storages/answers/answers.state';
 import { ProgressState } from '@app/core/storages/progress/progress.state';
+import { QuestionsActions } from '@app/core/storages/questions/questions.action';
+import { QuestionsState } from '@app/core/storages/questions/questions.state';
 import { TestsState } from '@app/core/storages/tests/tests.state';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { RoadLineComponent } from '@app/shared/components/road-line/road-line.component';
@@ -25,6 +28,7 @@ import { Store } from '@ngxs/store';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:visibilitychange)': 'updateNow()' },
 })
 export class HomeComponent {
   private readonly store = inject(Store);
@@ -32,6 +36,11 @@ export class HomeComponent {
   private readonly mistakes = this.store.selectSignal(selectMistakes);
   private readonly tests = this.store.selectSignal(TestsState.getAllTests);
   private readonly progress = this.store.selectSignal(ProgressState.getAll);
+  private readonly answers = this.store.selectSignal(AnswersState.getAll);
+  private readonly questions = this.store.selectSignal(QuestionsState.getAll);
+
+  /** An installed app stays open overnight: the set for the day changes when it is opened again. */
+  private readonly now = signal(Date.now());
 
   public readonly examSize = EXAM_SIZE;
   public readonly examMinutes = EXAM_MINUTES;
@@ -40,6 +49,25 @@ export class HomeComponent {
 
   public readonly mistakesCount = computed(() => this.mistakes().length);
   public readonly mistakesText = computed(() => countQuestions(this.mistakesCount()));
+
+  /** The set for today; null until the questions are loaded. */
+  public readonly daily = computed(() => {
+    const questions = this.questions();
+    if (!questions.length) {
+      return null;
+    }
+    const { review, fresh, tomorrow } = planDay(questions, this.tests(), this.answers(), this.now());
+    return {
+      left: review.length + fresh.length,
+      text: [
+        review.length ? `${review.length} на повторення` : '',
+        fresh.length ? count(fresh.length, 'нове', 'нові', 'нових') : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
+      tomorrow: tomorrow ? `Завтра на повторення: ${countQuestions(tomorrow)}` : 'Завтра буде нова добірка',
+    };
+  });
 
   /** The latest full exam (not a topic one). */
   private readonly lastExamTest = computed(
@@ -76,6 +104,14 @@ export class HomeComponent {
         }
       : null;
   });
+
+  constructor() {
+    this.store.dispatch(new QuestionsActions.Load());
+  }
+
+  protected updateNow() {
+    this.now.set(Date.now());
+  }
 
   public readonly lead = computed(() => {
     const last = this.lastExam();

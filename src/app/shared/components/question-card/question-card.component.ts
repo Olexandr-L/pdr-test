@@ -8,8 +8,10 @@ import {
     Injector,
     input,
     output,
+    signal,
     viewChild,
 } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import {
     QuestionOptionsKeys,
@@ -26,7 +28,7 @@ const OPTION_KEYS: QuestionOptionsKeys[] = ['1', '2', '3', '4', '5'];
 
 @Component({
     selector: 'app-question-card',
-    imports: [AnswerOptionComponent, ExplanationComponent, IconComponent],
+    imports: [AnswerOptionComponent, ExplanationComponent, IconComponent, MatButtonModule],
     templateUrl: './question-card.component.html',
     styleUrl: './question-card.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +64,9 @@ export class QuestionCardComponent {
         const question = this.question();
         return question?.image ? `./assets/images/${question.category}/${question.id}.jpg` : null;
     });
+
+    /** The picture that could not be loaded, usually without internet. */
+    protected readonly failedImage = signal<string | null>(null);
 
     /** Read out by a screen reader right after answering. */
     protected readonly announcement = computed(() => {

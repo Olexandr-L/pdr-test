@@ -53,6 +53,12 @@ export const routes: Routes = [
         title: 'Правила й закони',
     },
     {
+        path: 'daily',
+        loadComponent: loadTest,
+        title: 'Повторення на сьогодні',
+        data: { mode: 'daily', focus: true },
+    },
+    {
         path: 'mistakes',
         loadComponent: loadTest,
         title: 'Робота над помилками',

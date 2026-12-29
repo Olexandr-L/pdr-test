@@ -1,4 +1,4 @@
-import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, isDevMode, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
     provideRouter,
     Router,
@@ -11,6 +11,7 @@ import {
 import { routes } from './app.routes';
 import { provideStore } from '@ngxs/store';
 import { provideHttpClient } from '@angular/common/http';
+import { provideServiceWorker } from '@angular/service-worker';
 import { QuestionsState } from './core/storages/questions/questions.state';
 import { TestsState } from './core/storages/tests/tests.state';
 import { ProgressState } from './core/storages/progress/progress.state';
@@ -48,6 +49,8 @@ export const appConfig: ApplicationConfig = {
         ),
         provideAppInitializer(() => inject(CloudSyncService).init()),
         provideHttpClient(),
+        // The app and the texts are saved on the device, question pictures as they are viewed: see ngsw-config.json.
+        provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() }),
         {
             provide: LOCALE_ID,
             useValue: 'uk-UA',

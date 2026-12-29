@@ -39,9 +39,14 @@ export interface AnswerRecord {
     questionId: number;
     isCorrect: boolean;
     answeredAt: number;
+    /** When the question comes back in "Повторення на сьогодні" (see Review); missing: nothing to repeat. */
+    reviewStep?: number;
+    reviewAt?: number;
+    /** When it was last answered in "Повторення на сьогодні": counts towards the daily number of questions. */
+    dailyAt?: number;
 }
 
-export type TestMode = 'exam' | 'categoryExam' | 'learning' | 'mistakes';
+export type TestMode = 'exam' | 'categoryExam' | 'learning' | 'mistakes' | 'daily';
 
 export interface TestData {
     id: number;

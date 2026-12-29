@@ -1,14 +1,17 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { QuestionWithCategory, TestData, TestMode, TestProgress, UserAnswer } from '../interfaces/questions.interfaces';
+import { AnswerRecord, QuestionWithCategory, TestData, TestMode, TestProgress, UserAnswer } from '../interfaces/questions.interfaces';
 import { ProgressActions } from '../storages/progress/progress.action';
 import { ProgressState } from '../storages/progress/progress.state';
 import { Store } from '@ngxs/store';
 import { QuestionsState } from '../storages/questions/questions.state';
 import { QuestionsActions } from '../storages/questions/questions.action';
 import { TestsActions } from '../storages/tests/tests.action';
-import { selectMistakes } from '../storages/answers/answers.state';
+import { TestsState } from '../storages/tests/tests.state';
+import { AnswersState, selectMistakes, selectReviews } from '../storages/answers/answers.state';
 import { AnswersActions } from '../storages/answers/answers.action';
 import { Router } from '@angular/router';
+import { answerKey } from '../persistence/persisted-data';
+import { nextReview, planDay } from '../utils/review.utils';
 import { countMistakes, EXAM_MAX_MISTAKES, EXAM_SIZE, isAnswered, isExamMode, pickExamQuestions, shuffle } from '../utils/test.utils';
 
 @Injectable({
@@ -78,12 +81,7 @@ export class TestService {
         });
 
         // Right away, in every mode: "Робота над помилками" must not wait for the run to be finished.
-        this.store.dispatch(new AnswersActions.Record({
-            categoryId: userAnswer.categoryId,
-            questionId: userAnswer.questionId,
-            isCorrect: userAnswer.isCorrect,
-            answeredAt: userAnswer.answeredAt!,
-        }));
+        this.store.dispatch(new AnswersActions.Record(this.toRecord(userAnswer, userAnswer.answeredAt!)));
 
         if (this.isExam() && countMistakes(this._answers()) > EXAM_MAX_MISTAKES) {
             this.finishTest();
@@ -91,6 +89,23 @@ export class TestService {
         }
 
         this.saveProgress();
+    }
+
+    /** The answer with what follows from it: when to repeat the question, and today's count. */
+    private toRecord({ categoryId, questionId, isCorrect }: UserAnswer, answeredAt: number): AnswerRecord {
+        const key = answerKey(categoryId, questionId);
+        const review = nextReview(this.store.selectSnapshot(selectReviews).get(key), isCorrect, answeredAt);
+        // Kept when the question is answered again in another mode: it still counts for that day.
+        const dailyAt = this._mode() === 'daily' ? answeredAt : this.store.selectSnapshot(AnswersState.getAll)[key]?.dailyAt;
+
+        return {
+            categoryId,
+            questionId,
+            isCorrect,
+            answeredAt,
+            ...(review && { reviewStep: review.step, reviewAt: review.dueAt }),
+            ...(dailyAt !== undefined && { dailyAt }),
+        };
     }
 
     public nextQuestion() {
@@ -328,6 +343,15 @@ export class TestService {
             case 'mistakes': {
                 const refs = this.store.selectSnapshot(selectMistakes);
                 return shuffle(this.store.selectSnapshot(QuestionsState.getByRefs(refs)));
+            }
+            case 'daily': {
+                const { review, fresh } = planDay(
+                    this.store.selectSnapshot(QuestionsState.getAll),
+                    this.store.selectSnapshot(TestsState.getAllTests),
+                    this.store.selectSnapshot(AnswersState.getAll),
+                    Date.now(),
+                );
+                return shuffle([...review, ...fresh]);
             }
         }
     }

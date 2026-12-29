@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { filter, map } from 'rxjs';
 import { ActReaderService } from './core/services/act-reader.service';
 import { ThemeService } from './core/theme/theme.service';
@@ -45,6 +46,11 @@ export class App {
     // Applies the saved theme.
     inject(ThemeService);
     inject(ActReaderService).init();
+
+    // The browser dropped a part of the saved app, and the server has only a newer version: load that one.
+    inject(SwUpdate)
+      .unrecoverable.pipe(takeUntilDestroyed())
+      .subscribe(() => location.reload());
   }
 
   /** A plain "#main" link would navigate to <base href>. */

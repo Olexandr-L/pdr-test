@@ -14,6 +14,25 @@
         <span class="exam-start">Почати іспит <app-icon name="arrow-right" /></span>
     </a>
 
+    @if (daily()?.left === 0) {
+        <div class="tile wide idle">
+            <app-icon name="check" />
+            <span class="text">
+                <span class="label">На сьогодні все 🌞</span>
+                <span class="hint">{{ daily()?.tomorrow }}</span>
+            </span>
+        </div>
+    } @else {
+        <a class="tile wide" routerLink="/daily">
+            <app-icon name="calendar" />
+            <span class="text">
+                <span class="label">Повторення на сьогодні</span>
+                <span class="hint">{{ daily()?.text ?? 'Помилки, які час повторити, і нові питання' }}</span>
+            </span>
+            <span class="number">{{ daily()?.left }}</span>
+        </a>
+    }
+
     @if (current(); as topic) {
         <a class="tile wide" [routerLink]="['/category', topic.id]">
             <span class="text">

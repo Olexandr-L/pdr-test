@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/favicon.ico", "/manifest.webmanifest", "/icons/**", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "texts",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/assets/questions/**", "/assets/rules/**", "/assets/acts/**"]
+      }
+    },
+    {
+      "name": "question-images",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/assets/images/**"]
+      }
+    },
+    {
+      "name": "fonts",
+      "installMode": "lazy",
+      "resources": {
+        "urls": ["https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**"]
+      }
+    }
+  ]
+}

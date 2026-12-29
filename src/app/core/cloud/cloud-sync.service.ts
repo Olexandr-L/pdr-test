@@ -218,7 +218,8 @@ export class CloudSyncService {
             if (failed) {
                 this._status.set('error');
             } else if (!ready()) {
-                this._status.set('syncing');
+                // Started without internet: Firestore gives up waiting and reports its empty cache.
+                this._status.set(snapshots().some((info) => info?.fromCache) ? 'offline' : 'syncing');
             } else if (snapshots().some((info) => info?.fromCache)) {
                 this._status.set('offline');
             } else if (pushing || snapshots().some((info) => info?.hasPendingWrites)) {

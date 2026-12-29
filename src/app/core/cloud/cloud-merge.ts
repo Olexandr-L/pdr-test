@@ -14,9 +14,24 @@ export const isTombstone = (progress: CloudProgress): progress is ProgressTombst
     (progress as ProgressTombstone).deleted === true;
 
 /**
+ * When each topic was last finished. A run that was finished offline is still active in the cloud:
+ * the history tells that it is over, even after the app was closed.
+ */
+function finishedTopics(tests: TestData[]): Map<number, number> {
+    const finished = new Map<number, number>();
+    for (const test of tests) {
+        if (test.mode === 'learning' && test.categoryId !== undefined) {
+            finished.set(test.categoryId, Math.max(test.id, finished.get(test.categoryId) ?? 0));
+        }
+    }
+    return finished;
+}
+
+/**
  * What the cloud adds to the local data. Never removes results: the history is append-only.
- * Topic progress: the newer record wins (by updatedAt); a newer tombstone removes the local run.
- * Answer log: the newer answer to a question wins (by answeredAt).
+ * Topic progress: the newer record wins (by updatedAt); a newer tombstone removes the local run,
+ * and a run that was finished later is not brought back.
+ * Answer log: the newer answer to a question wins (by answeredAt), with its repetition schedule.
  * Returns null when nothing changes.
  */
 export function mergeCloudIntoLocal(
@@ -29,6 +44,7 @@ export function mergeCloudIntoLocal(
     const added = [...cloudTests].filter((test) => !ids.has(test.id));
     const tests = added.length ? [...local.tests, ...added].sort((a, b) => a.id - b.id) : local.tests;
 
+    const finished = finishedTopics(tests);
     let progressChanged = false;
     const progress: ProgressMap = { ...local.progress };
 
@@ -39,6 +55,8 @@ export function mergeCloudIntoLocal(
                 delete progress[remote.categoryId];
                 progressChanged = true;
             }
+        } else if ((finished.get(remote.categoryId) ?? 0) >= remote.updatedAt) {
+            continue;
         } else if (!mine || mine.updatedAt < remote.updatedAt) {
             progress[remote.categoryId] = remote;
             progressChanged = true;
@@ -50,7 +68,10 @@ export function mergeCloudIntoLocal(
 
     for (const remote of Object.values(cloudAnswers)) {
         const key = answerKey(remote.categoryId, remote.questionId);
-        if (!answers[key] || answers[key].answeredAt < remote.answeredAt) {
+        const mine = answers[key];
+        // The same answer without the schedule: it was saved by an earlier version of the app.
+        const completes = mine?.answeredAt === remote.answeredAt && mine.reviewAt === undefined && remote.reviewAt !== undefined;
+        if (!mine || mine.answeredAt < remote.answeredAt || completes) {
             answers[key] = remote;
             answersChanged = true;
         }
@@ -74,7 +95,8 @@ export interface CloudPushes {
 
 /**
  * What the cloud is missing: results it does not have, topic runs and answers newer than its
- * copy, and tombstones for runs removed locally (`removedTopics`) that are still active in the cloud.
+ * copy, and tombstones for runs removed locally (`removedTopics`) or finished that are still active
+ * in the cloud.
  */
 export function pendingPushes(
     local: PersistedData,
@@ -91,7 +113,11 @@ export function pendingPushes(
         return !remote || remote.updatedAt < mine.updatedAt;
     });
 
-    for (const categoryId of removedTopics) {
+    const finished = [...finishedTopics(local.tests)]
+        .filter(([categoryId, at]) => at >= (cloudProgress[categoryId]?.updatedAt ?? Infinity))
+        .map(([categoryId]) => categoryId);
+
+    for (const categoryId of new Set([...removedTopics, ...finished])) {
         const remote = cloudProgress[categoryId];
         if (remote && !isTombstone(remote) && !(categoryId in local.progress)) {
             progress.push({ categoryId, deleted: true, updatedAt: Math.max(now, remote.updatedAt + 1) });

@@ -3,11 +3,18 @@
         <h2 class="question-text">{{ question.question }}</h2>
 
         @if (imageSrc(); as src) {
-            <button class="image" aria-label="Збільшити ілюстрацію" aria-haspopup="dialog" (click)="openImage(src)">
-                <img [src]="src" alt="Ілюстрація до питання" />
-                <!-- Below the picture, not over it: small signs fill it to the edges. -->
-                <span class="zoom"><app-icon name="zoom" />Збільшити</span>
-            </button>
+            @if (failedImage() === src) {
+                <div class="no-image" role="alert">
+                    <p>Картинка не завантажилась. Без інтернету видно лише ті, що вже відкривались.</p>
+                    <button matButton="outlined" (click)="failedImage.set(null)">Спробувати ще раз</button>
+                </div>
+            } @else {
+                <button class="image" aria-label="Збільшити ілюстрацію" aria-haspopup="dialog" (click)="openImage(src)">
+                    <img [src]="src" alt="Ілюстрація до питання" (error)="failedImage.set(src)" />
+                    <!-- Below the picture, not over it: small signs fill it to the edges. -->
+                    <span class="zoom"><app-icon name="zoom" />Збільшити</span>
+                </button>
+            }
         }
 
         <ol class="options">

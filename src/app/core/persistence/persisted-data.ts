@@ -108,6 +108,11 @@ export function sanitizeAnswerLog(value: unknown): AnswerMap {
             questionId: record['questionId'],
             isCorrect: record['isCorrect'],
             answeredAt: record['answeredAt'],
+            ...(isNumber(record['reviewAt']) && {
+                reviewStep: isNumber(record['reviewStep']) ? record['reviewStep'] : 0,
+                reviewAt: record['reviewAt'],
+            }),
+            ...(isNumber(record['dailyAt']) && { dailyAt: record['dailyAt'] }),
         };
         const key = answerKey(answer.categoryId, answer.questionId);
         if (!result[key] || result[key].answeredAt < answer.answeredAt) {

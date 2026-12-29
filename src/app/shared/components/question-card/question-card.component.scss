@@ -56,6 +56,21 @@
     }
 }
 
+.no-image {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    max-width: 520px;
+    padding: 18px;
+    border: 1px dashed var(--app-line-strong);
+    border-radius: 12px;
+    color: var(--app-ink-soft);
+
+    p {
+        margin: 0;
+    }
+}
+
 .zoom {
     --icon-size: 15px;
 

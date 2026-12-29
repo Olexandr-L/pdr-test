@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { CloudActions } from '@app/core/cloud/cloud.actions';
 import { answerKey, type AnswerMap } from '@app/core/persistence/persisted-data';
+import { getReviews } from '@app/core/utils/review.utils';
 import { getMistakeRefs, getTopicStats } from '@app/core/utils/test.utils';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { TestsState } from '../tests/tests.state';
@@ -46,6 +47,11 @@ export class AnswersState {
  */
 export const selectMistakes = createSelector([TestsState, AnswersState], (tests: TestData[], answers: AnswerMap) =>
     getMistakeRefs(tests, Object.values(answers)),
+);
+
+/** Questions to repeat and when, by answerKey. */
+export const selectReviews = createSelector([TestsState, AnswersState], (tests: TestData[], answers: AnswerMap) =>
+    getReviews(tests, answers),
 );
 
 export const selectTopicStats = createSelector([TestsState, AnswersState], (tests: TestData[], answers: AnswerMap) =>
