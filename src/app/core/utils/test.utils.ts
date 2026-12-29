@@ -1,8 +1,23 @@
-import { AnswerRecord, QuestionRef, TestData, TestMode, UserAnswer } from '../interfaces/questions.interfaces';
+import { AnswerRecord, QuestionRef, QuestionWithCategory, TestData, TestMode, UserAnswer } from '../interfaces/questions.interfaces';
 
 export const EXAM_SIZE = 20;
 export const EXAM_MINUTES = 20;
 export const EXAM_MAX_MISTAKES = 2;
+
+/**
+ * How many questions of each block the real category B exam has (by the MVS service centre, hsc.gov.ua).
+ * It gives only the names of the blocks; which topics belong to them is our reading.
+ */
+const EXAM_BLOCKS: { size: number; includes: (categoryId: number) => boolean }[] = [
+    // Traffic rules
+    { size: 10, includes: (id) => id >= 1 && id <= 34 },
+    // Road safety basics, with law, ethics and the European accident statement
+    { size: 4, includes: (id) => [35, 36, 38, 39].includes(id) },
+    // Vehicle design and operation: the category B topics
+    { size: 4, includes: (id) => id >= 44 && id <= 47 },
+    // First aid
+    { size: 2, includes: (id) => id === 37 },
+];
 
 export const TEST_MODE_LABELS: Record<TestMode, string> = {
     exam: 'Іспит',
@@ -58,8 +73,8 @@ export function summarizeTest(test: TestData): TestSummary {
         correct,
         mistakes,
         skipped,
-        // Skipped questions in an exam count as mistakes.
-        passed: isExamMode(mode) ? mistakes + skipped <= EXAM_MAX_MISTAKES : null,
+        // As in the real exam: every question must be answered.
+        passed: isExamMode(mode) ? skipped === 0 && mistakes <= EXAM_MAX_MISTAKES : null,
     };
 }
 
@@ -133,4 +148,18 @@ export function shuffle<T>(items: T[]): T[] {
         [result[i], result[j]] = [result[j], result[i]];
     }
     return result;
+}
+
+/**
+ * Random questions for an exam, by the quotas of the blocks. If a block is short of questions (its
+ * topic did not load), the rest comes from the other ones, so the exam keeps its size.
+ */
+export function pickExamQuestions(all: QuestionWithCategory[]): QuestionWithCategory[] {
+    const pool = shuffle(all);
+    const picked = new Set(
+        EXAM_BLOCKS.flatMap(({ size, includes }) => pool.filter(({ category }) => includes(category)).slice(0, size)),
+    );
+    const extra = pool.filter((question) => !picked.has(question)).slice(0, EXAM_SIZE - picked.size);
+
+    return shuffle([...picked, ...extra]);
 }

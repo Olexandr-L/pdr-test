@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { QuestionOptionsKeys, TestMode } from '@app/core/interfaces/questions.interfaces';
 import { categories } from '@app/core/maps/categories.map';
 import { TestService } from '@app/core/services/test.service';
-import { EXAM_MAX_MISTAKES, EXAM_MINUTES, isAnswered } from '@app/core/utils/test.utils';
+import { EXAM_MINUTES, isAnswered } from '@app/core/utils/test.utils';
 import { countQuestions } from '@app/core/utils/text.utils';
 import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
@@ -147,7 +147,7 @@ export class TestComponent implements OnInit {
 			this.confirm({
 				title: 'Завершити іспит?',
 				message: skipped
-					? `Без відповіді: ${countQuestions(skipped)}. Пропущені питання рахуються як помилки, а їх може бути не більше ${EXAM_MAX_MISTAKES}.`
+					? `Без відповіді: ${countQuestions(skipped)}. Щоб скласти іспит, треба відповісти на всі.`
 					: 'На всі питання є відповідь.',
 				confirmText: 'Завершити',
 				cancelText: 'Повернутись',

@@ -32,7 +32,7 @@ export class SummaryComponent {
         return categories.find((category) => category.id === categoryId)?.name ?? null;
     });
 
-    /** "3 помилки, пропущено 4. Можна не більше 2." */
+    /** "3 помилки, пропущено 4. Можна не більше 2." or "Пропущено 1. Треба відповісти на всі питання." */
     public readonly details = computed(() => {
         const { mistakes, skipped, passed } = this.summary();
         const parts = [
@@ -42,7 +42,12 @@ export class SummaryComponent {
         const text = parts.join(', ');
         const sentence = `${text[0].toUpperCase()}${text.slice(1)}.`;
 
-        return passed === false ? `${sentence} Можна не більше ${EXAM_MAX_MISTAKES}.` : sentence;
+        if (passed !== false) {
+            return sentence;
+        }
+        return mistakes > EXAM_MAX_MISTAKES
+            ? `${sentence} Можна не більше ${EXAM_MAX_MISTAKES}.`
+            : `${sentence} Треба відповісти на всі питання.`;
     });
 
     public readonly retry = computed(() => {

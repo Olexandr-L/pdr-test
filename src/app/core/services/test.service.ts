@@ -9,7 +9,7 @@ import { TestsActions } from '../storages/tests/tests.action';
 import { selectMistakes } from '../storages/answers/answers.state';
 import { AnswersActions } from '../storages/answers/answers.action';
 import { Router } from '@angular/router';
-import { countMistakes, EXAM_MAX_MISTAKES, EXAM_SIZE, isAnswered, isExamMode, shuffle } from '../utils/test.utils';
+import { countMistakes, EXAM_MAX_MISTAKES, EXAM_SIZE, isAnswered, isExamMode, pickExamQuestions, shuffle } from '../utils/test.utils';
 
 @Injectable({
     providedIn: 'root',
@@ -320,7 +320,7 @@ export class TestService {
 
         switch (mode) {
             case 'exam':
-                return shuffle(this.store.selectSnapshot(QuestionsState.getAll)).slice(0, EXAM_SIZE);
+                return pickExamQuestions(this.store.selectSnapshot(QuestionsState.getAll));
             case 'categoryExam':
                 return shuffle(byCategory()).slice(0, EXAM_SIZE);
             case 'learning':
