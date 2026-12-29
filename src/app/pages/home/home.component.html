@@ -33,6 +33,9 @@
         </a>
     }
 
+    <app-streak class="wide" [streak]="streak()" />
+    <app-readiness class="wide" [readiness]="readiness()" />
+
     @if (current(); as topic) {
         <a class="tile wide" [routerLink]="['/category', topic.id]">
             <span class="text">

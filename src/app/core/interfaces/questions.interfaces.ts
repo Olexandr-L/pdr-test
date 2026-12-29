@@ -44,6 +44,8 @@ export interface AnswerRecord {
     reviewAt?: number;
     /** When it was last answered in "Повторення на сьогодні": counts towards the daily number of questions. */
     dailyAt?: number;
+    /** Earlier answers, one per day: the days still count towards the streak (see keepDays). */
+    earlierAt?: number[];
 }
 
 export type TestMode = 'exam' | 'categoryExam' | 'learning' | 'mistakes' | 'daily';

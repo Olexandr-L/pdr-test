@@ -13,15 +13,15 @@ export function maxMistakes(questionsCount: number): number {
  * How many questions of each block the real category B exam has (by the MVS service centre, hsc.gov.ua).
  * It gives only the names of the blocks; which topics belong to them is our reading.
  */
-const EXAM_BLOCKS: { size: number; includes: (categoryId: number) => boolean }[] = [
+export const EXAM_BLOCKS: readonly { name: string; size: number; includes: (categoryId: number) => boolean }[] = [
     // Traffic rules
-    { size: 10, includes: (id) => id >= 1 && id <= 34 },
+    { name: 'Правила дорожнього руху', size: 10, includes: (id) => id >= 1 && id <= 34 },
     // Road safety basics, with law, ethics and the European accident statement
-    { size: 4, includes: (id) => [35, 36, 38, 39].includes(id) },
+    { name: 'Безпека, право й етика', size: 4, includes: (id) => [35, 36, 38, 39].includes(id) },
     // Vehicle design and operation: the category B topics
-    { size: 4, includes: (id) => id >= 44 && id <= 47 },
+    { name: 'Будова й експлуатація авто', size: 4, includes: (id) => id >= 44 && id <= 47 },
     // First aid
-    { size: 2, includes: (id) => id === 37 },
+    { name: 'Домедична допомога', size: 2, includes: (id) => id === 37 },
 ];
 
 export const TEST_MODE_LABELS: Record<TestMode, string> = {

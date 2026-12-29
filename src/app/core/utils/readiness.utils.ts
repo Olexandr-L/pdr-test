@@ -1,0 +1,127 @@
+import type { QuestionWithCategory, TestData } from '../interfaces/questions.interfaces';
+import { answerKey, type AnswerMap } from '../persistence/persisted-data';
+import { EXAM_BLOCKS, EXAM_MAX_MISTAKES, isAnswered, latestResults } from './test.utils';
+
+/** Answers needed in a block before it is judged: as many as three exams have. */
+const EXAMS_TO_JUDGE = 3;
+/** A question last answered correctly can still be forgotten or misread. */
+const KNOWN_CHANCE = 0.97;
+/** New questions are judged by the latest first tries, so what was not known long ago stops counting. */
+const FIRST_TRIES = 50;
+
+export interface BlockReadiness {
+    name: string;
+    /** Questions of the block in an exam. */
+    size: number;
+    /** Chance to answer a random question of the block, 0–1. */
+    chance: number;
+    /** The topic of the block that is likely to cost the most answers in an exam. */
+    weakestTopic: number;
+}
+
+export interface Readiness {
+    /** How many more answers the estimate needs; 0: there are enough. */
+    missing: number;
+    /** The blocks these answers are needed in. */
+    missingIn: string[];
+    /** Chance to pass the exam now, 0–1; null until there are enough answers. */
+    chance: number | null;
+    blocks: BlockReadiness[];
+    /** The block that is likely to bring the most mistakes in an exam; null until there are enough answers. */
+    weakest: BlockReadiness | null;
+}
+
+/** Chance to make at most `allowed` mistakes when question i is answered correctly with chance `chances[i]`. */
+export function passChance(chances: number[], allowed = EXAM_MAX_MISTAKES): number {
+    // byMistakes[m]: the chance of exactly m mistakes so far; more than allowed is a fail and is not tracked.
+    let byMistakes = [1, ...Array.from({ length: allowed }, () => 0)];
+    for (const chance of chances) {
+        byMistakes = byMistakes.map((same, m) => same * chance + (m ? byMistakes[m - 1] * (1 - chance) : 0));
+    }
+    return byMistakes.reduce((sum, value) => sum + value, 0);
+}
+
+/** The first known answer to each question, oldest first. */
+function firstTries(tests: TestData[], answers: AnswerMap): { key: string; isCorrect: boolean }[] {
+    const given = [
+        ...tests.flatMap((test) =>
+            test.answers.filter(isAnswered).map((answer) => ({ ...answer, at: answer.answeredAt ?? test.id })),
+        ),
+        ...Object.values(answers).map((answer) => ({ ...answer, at: answer.answeredAt })),
+    ].sort((a, b) => a.at - b.at);
+
+    const first = new Map<string, boolean>();
+    for (const { categoryId, questionId, isCorrect } of given) {
+        const key = answerKey(categoryId, questionId);
+        if (!first.has(key)) {
+            first.set(key, isCorrect);
+        }
+    }
+    return [...first].map(([key, isCorrect]) => ({ key, isCorrect }));
+}
+
+/**
+ * An estimate of how the real exam would go now, with its quotas of questions per block. A question
+ * last answered correctly is known, a mistake is not until it is corrected, and one never seen has
+ * the chance of a first try in its block.
+ *
+ * Null when a block has no questions (they did not load): there is nothing to compare with.
+ */
+export function getReadiness(
+    questions: QuestionWithCategory[],
+    tests: TestData[],
+    answers: AnswerMap,
+): Readiness | null {
+    const latest = new Map(
+        latestResults(tests, Object.values(answers)).map(({ ref, isCorrect }) => [
+            answerKey(ref.categoryId, ref.questionId),
+            isCorrect,
+        ]),
+    );
+    const tries = firstTries(tests, answers);
+
+    const missingIn: string[] = [];
+    let missing = 0;
+    const blocks: BlockReadiness[] = [];
+
+    for (const { name, size, includes } of EXAM_BLOCKS) {
+        const pool = questions.filter(({ category }) => includes(category));
+        if (!pool.length) {
+            return null;
+        }
+        const keys = new Set(pool.map(({ category, id }) => answerKey(category, id)));
+        const blockTries = tries.filter(({ key }) => keys.has(key));
+
+        const short = Math.min(size * EXAMS_TO_JUDGE, pool.length) - blockTries.length;
+        if (short > 0) {
+            missing += short;
+            missingIn.push(name);
+        }
+
+        const recent = blockTries.slice(-FIRST_TRIES);
+        // One imaginary answer of each kind: a few lucky ones do not make it 100%.
+        const newChance = (recent.filter(({ isCorrect }) => isCorrect).length + 1) / (recent.length + 2);
+
+        let expected = 0;
+        const lostByTopic = new Map<number, number>();
+        for (const { category, id } of pool) {
+            const isCorrect = latest.get(answerKey(category, id));
+            const chance = isCorrect === undefined ? newChance : isCorrect ? KNOWN_CHANCE : 0;
+            expected += chance;
+            lostByTopic.set(category, (lostByTopic.get(category) ?? 0) + 1 - chance);
+        }
+        const [weakestTopic] = [...lostByTopic].reduce((worst, topic) => (topic[1] > worst[1] ? topic : worst));
+
+        blocks.push({ name, size, chance: expected / pool.length, weakestTopic });
+    }
+
+    const lost = ({ size, chance }: BlockReadiness) => size * (1 - chance);
+
+    return {
+        missing,
+        missingIn,
+        chance: missing ? null : passChance(blocks.flatMap(({ size, chance }) => Array.from({ length: size }, () => chance))),
+        blocks,
+        weakest: missing ? null : blocks.reduce((worst, block) => (lost(block) > lost(worst) ? block : worst)),
+    };
+}

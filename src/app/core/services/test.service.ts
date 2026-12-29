@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { categories } from '../maps/categories.map';
 import { answerKey } from '../persistence/persisted-data';
 import { nextReview, planDay } from '../utils/review.utils';
+import { keepDays } from '../utils/streak.utils';
 import { countMistakes, EXAM_SIZE, isAnswered, isExamMode, maxMistakes, pickExamQuestions, shuffle } from '../utils/test.utils';
 
 @Injectable({
@@ -96,10 +97,11 @@ export class TestService {
     private toRecord({ categoryId, questionId, isCorrect }: UserAnswer, answeredAt: number): AnswerRecord {
         const key = answerKey(categoryId, questionId);
         const review = nextReview(this.store.selectSnapshot(selectReviews).get(key), isCorrect, answeredAt);
+        const previous = this.store.selectSnapshot(AnswersState.getAll)[key];
         // Kept when the question is answered again in another mode: it still counts for that day.
-        const dailyAt = this._mode() === 'daily' ? answeredAt : this.store.selectSnapshot(AnswersState.getAll)[key]?.dailyAt;
+        const dailyAt = this._mode() === 'daily' ? answeredAt : previous?.dailyAt;
 
-        return {
+        const record: AnswerRecord = {
             categoryId,
             questionId,
             isCorrect,
@@ -107,6 +109,7 @@ export class TestService {
             ...(review && { reviewStep: review.step, reviewAt: review.dueAt }),
             ...(dailyAt !== undefined && { dailyAt }),
         };
+        return keepDays(record, previous);
     }
 
     public nextQuestion() {

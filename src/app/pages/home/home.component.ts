@@ -12,7 +12,9 @@ import {
 } from '@app/core/utils/test.utils';
 import { count, countQuestions } from '@app/core/utils/text.utils';
 import { categories } from '@app/core/maps/categories.map';
+import { getReadiness } from '@app/core/utils/readiness.utils';
 import { planDay } from '@app/core/utils/review.utils';
+import { getStreak, studyDays } from '@app/core/utils/streak.utils';
 import { AnswersState, selectMistakes } from '@app/core/storages/answers/answers.state';
 import { ProgressState } from '@app/core/storages/progress/progress.state';
 import { QuestionsActions } from '@app/core/storages/questions/questions.action';
@@ -21,10 +23,12 @@ import { TestsState } from '@app/core/storages/tests/tests.state';
 import { IconComponent } from '@app/shared/components/icon/icon.component';
 import { RoadLineComponent } from '@app/shared/components/road-line/road-line.component';
 import { Store } from '@ngxs/store';
+import { ReadinessComponent } from './components/readiness/readiness.component';
+import { StreakComponent } from './components/streak/streak.component';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, IconComponent, RoadLineComponent],
+  imports: [RouterLink, IconComponent, RoadLineComponent, ReadinessComponent, StreakComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +71,18 @@ export class HomeComponent {
         .join(', '),
       tomorrow: tomorrow ? `Завтра на повторення: ${countQuestions(tomorrow)}` : 'Завтра буде нова добірка',
     };
+  });
+
+  private readonly days = computed(() =>
+    studyDays({ tests: this.tests(), progress: this.progress(), answers: this.answers() }),
+  );
+  public readonly streak = computed(() => getStreak(this.days(), this.now()));
+
+  /** Null until every topic is loaded: without some of them the estimate would be wrong. */
+  public readonly readiness = computed(() => {
+    const questions = this.questions();
+    const loaded = new Set(questions.map(({ category }) => category));
+    return loaded.size === categories.length ? getReadiness(questions, this.tests(), this.answers()) : null;
   });
 
   /** The latest full exam (not a topic one). */

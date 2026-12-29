@@ -45,6 +45,26 @@ describe('mergeCloudIntoLocal', () => {
     });
 });
 
+describe('days of the streak', () => {
+    const day = (date: number) => new Date(2026, 4, date, 12).getTime();
+
+    it('keeps the days of both devices, whichever answer is newer', () => {
+        const cloudIsNewer = mergeCloudIntoLocal(local({ answers: { '1:1': answer(day(1)) } }), [], {}, { '1:1': answer(day(2)) });
+        const cloudIsOlder = mergeCloudIntoLocal(local({ answers: { '1:1': answer(day(2)) } }), [], {}, { '1:1': answer(day(1)) });
+        expect(cloudIsNewer?.answers['1:1']).toEqual({ ...answer(day(2)), earlierAt: [day(1)] });
+        expect(cloudIsOlder?.answers).toEqual(cloudIsNewer?.answers);
+    });
+
+    it('sends the added days once, then both sides are quiet', () => {
+        const merged = local({ answers: { '1:1': { ...answer(day(2)), earlierAt: [day(1)] } } });
+        const pushed = pendingPushes(merged, new Set(), {}, [], { '1:1': answer(day(2)) }).answers;
+        expect(pushed).toEqual([merged.answers['1:1']]);
+
+        expect(pendingPushes(merged, new Set(), {}, [], { '1:1': pushed[0] }).answers).toEqual([]);
+        expect(mergeCloudIntoLocal(merged, [], {}, { '1:1': pushed[0] })).toBeNull();
+    });
+});
+
 describe('pendingPushes', () => {
     it('sends only what the cloud does not have', () => {
         const data = local({ tests: [run(1), run(2)], progress: { 2: progress(5, 2) }, answers: { '1:1': answer(5) } });

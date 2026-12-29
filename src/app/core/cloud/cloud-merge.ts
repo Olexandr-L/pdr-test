@@ -1,5 +1,6 @@
 import type { AnswerRecord, TestData, TestProgress } from '../interfaces/questions.interfaces';
 import { answerKey, type AnswerMap, type PersistedData, type ProgressMap } from '../persistence/persisted-data';
+import { keepDays } from '../utils/streak.utils';
 
 /** A finished (or removed) topic run: kept in the cloud so other devices drop their copy too. */
 export interface ProgressTombstone {
@@ -31,7 +32,8 @@ function finishedTopics(tests: TestData[]): Map<number, number> {
  * What the cloud adds to the local data. Never removes results: the history is append-only.
  * Topic progress: the newer record wins (by updatedAt); a newer tombstone removes the local run,
  * and a run that was finished later is not brought back.
- * Answer log: the newer answer to a question wins (by answeredAt), with its repetition schedule.
+ * Answer log: the newer answer to a question wins (by answeredAt), with its repetition schedule;
+ * the days of both are kept for the streak.
  * Returns null when nothing changes.
  */
 export function mergeCloudIntoLocal(
@@ -71,8 +73,10 @@ export function mergeCloudIntoLocal(
         const mine = answers[key];
         // The same answer without the schedule: it was saved by an earlier version of the app.
         const completes = mine?.answeredAt === remote.answeredAt && mine.reviewAt === undefined && remote.reviewAt !== undefined;
-        if (!mine || mine.answeredAt < remote.answeredAt || completes) {
-            answers[key] = remote;
+        const takeRemote = !mine || mine.answeredAt < remote.answeredAt || completes;
+        const merged = takeRemote ? keepDays(remote, mine) : keepDays(mine, remote);
+        if (merged !== mine) {
+            answers[key] = merged;
             answersChanged = true;
         }
     }
@@ -95,8 +99,8 @@ export interface CloudPushes {
 
 /**
  * What the cloud is missing: results it does not have, topic runs and answers newer than its
- * copy, and tombstones for runs removed locally (`removedTopics`) or finished that are still active
- * in the cloud.
+ * copy (or with more days for the streak), and tombstones for runs removed locally
+ * (`removedTopics`) or finished that are still active in the cloud.
  */
 export function pendingPushes(
     local: PersistedData,
@@ -125,7 +129,15 @@ export function pendingPushes(
     }
 
     const answers = Object.entries(local.answers)
-        .filter(([key, mine]) => !cloudAnswers[key] || cloudAnswers[key].answeredAt < mine.answeredAt)
+        .filter(([key, mine]) => {
+            const remote = cloudAnswers[key];
+            return (
+                !remote ||
+                remote.answeredAt < mine.answeredAt ||
+                // The same answer, but this device knows more days it was given on.
+                (remote.answeredAt === mine.answeredAt && keepDays(remote, mine) !== remote)
+            );
+        })
         .map(([, mine]) => mine);
 
     return { tests, progress, answers };

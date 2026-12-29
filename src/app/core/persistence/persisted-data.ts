@@ -103,6 +103,7 @@ export function sanitizeAnswerLog(value: unknown): AnswerMap {
         ) {
             continue;
         }
+        const earlierAt = Array.isArray(record['earlierAt']) ? record['earlierAt'].filter(isNumber) : [];
         const answer: AnswerRecord = {
             categoryId: record['categoryId'],
             questionId: record['questionId'],
@@ -113,6 +114,7 @@ export function sanitizeAnswerLog(value: unknown): AnswerMap {
                 reviewAt: record['reviewAt'],
             }),
             ...(isNumber(record['dailyAt']) && { dailyAt: record['dailyAt'] }),
+            ...(earlierAt.length && { earlierAt }),
         };
         const key = answerKey(answer.categoryId, answer.questionId);
         if (!result[key] || result[key].answeredAt < answer.answeredAt) {

@@ -1,0 +1,39 @@
+@if (view(); as view) {
+    <div class="head">
+        <app-icon name="target" />
+        <div class="text">
+            <h2>Готовність до іспиту</h2>
+            <p>{{ view.hint }}</p>
+        </div>
+        @if (view.percent !== null) {
+            <span class="number">{{ view.percent }}<small>%</small></span>
+        }
+    </div>
+
+    @if (view.percent !== null) {
+        <ul>
+            @for (block of view.blocks; track block.name) {
+                <li>
+                    <span class="name">{{ block.name }}</span>
+                    <span class="value">{{ block.percent }}%</span>
+                    <span class="meter" aria-hidden="true"><span [style.width.%]="block.percent"></span></span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (view.advice; as advice) {
+        <a class="advice" [routerLink]="['/category', advice.id]">
+            <span>Найбільше помилок зараз може дати тема <strong>«{{ advice.name }}»</strong></span>
+            <app-icon name="chevron-right" />
+        </a>
+    }
+} @else {
+    <div class="head">
+        <app-icon name="target" />
+        <div class="text">
+            <h2>Готовність до іспиту</h2>
+            <p>Зʼявиться, коли завантажаться всі питання</p>
+        </div>
+    </div>
+}
