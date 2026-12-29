@@ -3,10 +3,10 @@
 }
 
 @for (rule of rules(); track rule.ref) {
-    <figure class="rule">
-        <figcaption>
-            <a class="rule-title" [href]="rule.url" target="_blank" rel="noopener">{{ rule.title }}</a>
-        </figcaption>
-        <blockquote class="rule-text">{{ rule.text }}</blockquote>
-    </figure>
+    <!-- The first excerpt is open; the rest are one tap away, so the answer is not buried in legal text. -->
+    <details class="rule" [open]="$first">
+        <summary><app-icon name="chevron-right" />{{ rule.title }}</summary>
+        <blockquote>{{ rule.text }}</blockquote>
+        <a [href]="rule.url" target="_blank" rel="noopener">Відкрити на сайті Ради <app-icon name="external" /></a>
+    </details>
 }

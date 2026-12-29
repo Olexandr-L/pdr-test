@@ -1,20 +1,139 @@
-app-timer,
-app-question-switcher {
-    margin-bottom: 14px;
-}
-
-.actions {
-    gap: 10px;
+:host {
     display: flex;
-    justify-content: center;
-    margin-top: 24px;
+    flex-direction: column;
+    min-height: 100dvh;
 }
 
-.empty {
-    text-align: center;
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-inline: calc(-1 * var(--app-gutter));
+    padding-top: env(safe-area-inset-top);
+    background: var(--app-bg);
+    border-bottom: 1px solid var(--app-line);
+}
 
-    button,
-    a {
-        margin: 4px;
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 60px;
+    padding-inline: 6px;
+}
+
+.heading {
+    flex: 1;
+    min-width: 0;
+
+    h1 {
+        overflow: hidden;
+        font: 800 16px/1.3 'Manrope', sans-serif;
+        text-overflow: ellipsis;
+        text-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.3;
+        color: var(--app-ink-soft);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+app-question-card {
+    margin: 20px 0 24px;
+}
+
+// Only where there is a keyboard.
+.keys {
+    display: none;
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--app-ink-soft);
+
+    @media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+        display: block;
+    }
+}
+
+// Always on screen: no scrolling to reach "Далі" after a long explanation.
+.actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    margin: auto calc(-1 * var(--app-gutter)) 0;
+    padding: 10px var(--app-gutter) calc(10px + env(safe-area-inset-bottom));
+    background: var(--app-bg);
+    border-top: 1px solid var(--app-line);
+
+    --mat-button-filled-container-height: 48px;
+    --mat-button-tonal-container-height: 48px;
+    --mat-button-outlined-container-height: 48px;
+    --mat-button-text-container-height: 48px;
+
+    .prev {
+        min-width: 56px;
+        padding: 0;
+    }
+
+    .main {
+        flex: 1;
+    }
+
+    @media (min-width: 700px) {
+        justify-content: flex-end;
+
+        .prev {
+            margin-right: auto;
+        }
+
+        .main {
+            flex: 0 1 220px;
+        }
+    }
+}
+
+.skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 24px;
+    // Not shown for a quick load.
+    animation: appear 200ms 250ms both;
+
+    span {
+        border-radius: 12px;
+        background: var(--app-surface-dim);
+        animation: pulse 1.4s ease-in-out infinite alternate;
+    }
+
+    .line {
+        height: 24px;
+    }
+
+    .short {
+        width: 60%;
+        margin-bottom: 12px;
+    }
+
+    .option {
+        height: 56px;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes pulse {
+    to {
+        opacity: 0.5;
     }
 }

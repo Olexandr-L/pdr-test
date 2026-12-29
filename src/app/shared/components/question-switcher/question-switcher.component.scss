@@ -1,16 +1,14 @@
-/* A single horizontally scrollable row: swipe on touch screens, drag / wheel with a mouse. */
+/*
+ * A road line: every question is a dash with its number above it.
+ * A single horizontally scrollable row: swipe on touch screens, drag / wheel with a mouse.
+ */
 :host {
     display: flex;
     flex-wrap: nowrap;
-    gap: 8px;
-    padding: 12px;
+    padding: 0 8px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    border: 1px solid var(--app-border-color);
-    border-radius: var(--app-radius);
-    background: var(--app-card-bg);
-    box-shadow: var(--app-shadow);
     cursor: grab;
 
     &::-webkit-scrollbar {
@@ -21,39 +19,85 @@
         cursor: grabbing;
         user-select: none;
 
-        .answer-item {
+        .item {
             pointer-events: none;
         }
     }
+}
 
-    .answer-item {
-        --mat-button-filled-container-shape: 10px;
-        --mat-button-outlined-container-shape: 10px;
-        --mat-button-tonal-container-shape: 10px;
+.item {
+    --dash: var(--app-line-strong);
 
-        flex-shrink: 0;
-        padding: 0 4px;
-        min-width: 38px;
-        height: 38px;
-        min-height: 38px;
-        font-size: 13px;
-        font-weight: 600;
-        transition: transform var(--app-transition);
+    position: relative;
+    flex: 1 0 44px;
+    max-width: 64px;
+    height: 48px;
+    padding: 0 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--app-ink-soft);
+    font: 700 15px/1 'Manrope', sans-serif;
+    font-variant-numeric: tabular-nums;
+    cursor: inherit;
 
-        &:hover {
-            transform: translateY(-1px);
+    &:hover {
+        color: var(--app-ink);
+    }
+
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+
+    // Hollow until the question is answered.
+    &::after {
+        content: '';
+        position: absolute;
+        inset: auto 4px 10px;
+        height: 5px;
+        box-sizing: border-box;
+        border: 1px solid var(--dash);
+        border-radius: 1px;
+    }
+
+    &.answered,
+    &.correct,
+    &.wrong {
+        &::after {
+            background: var(--dash);
         }
+    }
 
-        &.correct {
-            --mat-button-outlined-outline-color: #43a047;
-            --mat-button-outlined-label-text-color: #1b5e20;
-            background-color: #a5d6a7;
+    &.answered {
+        --dash: var(--app-ink-soft);
+    }
+
+    &.correct {
+        --dash: var(--app-good);
+    }
+
+    &.wrong {
+        --dash: var(--app-bad);
+        color: var(--app-bad);
+
+        // Not by colour alone.
+        &::after {
+            height: 9px;
+            bottom: 8px;
         }
+    }
 
-        &.wrong {
-            --mat-button-outlined-outline-color: #e53935;
-            --mat-button-outlined-label-text-color: #b71c1c;
-            background-color: #ef9a9a;
+    &[aria-current] {
+        color: var(--mat-sys-primary);
+        font-size: 19px;
+        font-weight: 800;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: auto 4px 0;
+            height: 4px;
+            background: var(--mat-sys-primary);
         }
     }
 }

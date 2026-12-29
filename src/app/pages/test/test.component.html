@@ -1,38 +1,79 @@
-@if (loaded()) {
-    @if (questionsCount()) {
-        @if (isExam()) {
-            <app-timer [minutes]="examMinutes" (timeEnd)="onTimeEnd()" />
+<header class="top">
+    <div class="bar">
+        <a class="icon-button" [routerLink]="exitLink()" [attr.aria-label]="isExam() ? 'Вийти з іспиту' : 'Назад'">
+            <app-icon [name]="isExam() ? 'cross' : 'arrow-left'" />
+        </a>
+        <div class="heading">
+            <h1>{{ title() }}</h1>
+            @if (loaded() && questionsCount()) {
+                <p aria-live="polite">Питання {{ currentQuestionIndex() + 1 }} з {{ questionsCount() }}</p>
+            }
+        </div>
+        @if (loaded() && questionsCount()) {
+            @if (isExam()) {
+                <app-timer [minutes]="examMinutes" (timeEnd)="onTimeEnd()" />
+            }
+            <button class="icon-button" aria-label="Усі питання" aria-haspopup="dialog" (click)="openGrid()">
+                <app-icon name="grid" />
+            </button>
         }
+    </div>
 
+    @if (loaded() && questionsCount()) {
         <app-question-switcher [answers]="answers()" [currentQuestionIndex]="currentQuestionIndex()"
             [reveal]="!isExam()" (setQuestionIndex)="setQuestionIndex($event)" />
+    }
+</header>
 
+@if (loaded()) {
+    @if (questionsCount()) {
         <app-question-card [question]="currentQuestion()" [answer]="currentAnswer()" [reveal]="!isExam()"
             [explain]="!isExam()" (setAnswer)="onSetAnswer($event)" />
 
+        <p class="keys">Клавіші: 1–5 відповідь, ← → питання</p>
+
         <div class="actions">
-            <button matButton="outlined" [disabled]="currentQuestionIndex() === 0" (click)="onPrev()">‹ Назад</button>
-            @if (mode() !== 'mistakes' || !hasUnanswered()) {
-                <button matButton="outlined" (click)="onFinish()">Завершити</button>
+            <button matButton="outlined" class="prev" aria-label="Попереднє питання" [disabled]="currentQuestionIndex() === 0"
+                (click)="onPrev()">
+                <app-icon name="arrow-left" />
+            </button>
+            @if (canFinish()) {
+                <button [matButton]="finishFirst() ? 'filled' : 'text'" [class.main]="finishFirst()"
+                    (click)="onFinish()">Завершити</button>
             }
-            <button matButton="outlined" [disabled]="currentQuestionIndex() >= questionsCount() - 1"
-                (click)="onNext()">Далі ›</button>
+            @if (nextLabel(); as label) {
+                <button [matButton]="nextFirst() ? 'filled' : 'tonal'" [class.main]="!finishFirst()" (click)="onNext()">
+                    {{ label }}
+                </button>
+            }
         </div>
     } @else {
-        <div class="empty">
+        <div class="empty-state">
             @if (mode() === 'mistakes') {
-                <p>Помилок немає 🌞</p>
+                <h2>Помилок немає 🌞</h2>
+                <p>Питання, на які відповіси неправильно, зʼявляться тут.</p>
             } @else {
-                <p>Питань не знайдено.</p>
+                <h2>Питань не знайдено</h2>
+                <p>Для цієї теми ще немає питань.</p>
             }
-            <a matButton="outlined" routerLink="/">На головну</a>
+            <div class="buttons"><a matButton="filled" routerLink="/">На головну</a></div>
         </div>
     }
 } @else if (loadError()) {
-    <div class="empty">
-        <p>Не вдалося завантажити питання. Перевірте інтернет і спробуйте ще раз.</p>
-        <p>Збережений прогрес не змінено.</p>
-        <button matButton="filled" (click)="start()">Спробувати ще раз</button>
-        <a matButton="outlined" routerLink="/">На головну</a>
+    <div class="empty-state" role="alert">
+        <h2>Питання не завантажились</h2>
+        <p>Перевір інтернет і спробуй ще раз. Збережений прогрес на місці.</p>
+        <div class="buttons">
+            <button matButton="filled" (click)="start()">Спробувати ще раз</button>
+            <a matButton="outlined" routerLink="/">На головну</a>
+        </div>
+    </div>
+} @else {
+    <div class="skeleton" role="status" aria-label="Завантаження питань">
+        <span class="line"></span>
+        <span class="line short"></span>
+        <span class="option"></span>
+        <span class="option"></span>
+        <span class="option"></span>
     </div>
 }

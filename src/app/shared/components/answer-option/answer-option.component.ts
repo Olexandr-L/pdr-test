@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { UserAnswer } from '@app/core/interfaces/questions.interfaces';
 import { isAnswered } from '@app/core/utils/test.utils';
+import { IconComponent } from '../icon/icon.component';
+
 export interface AnswerOptionView {
     /** Option number (1-based); this is what is stored as answerIndex. */
     number: number;
@@ -10,9 +11,17 @@ export interface AnswerOptionView {
 
 type OptionState = 'correct' | 'incorrect' | 'help' | 'selected' | '';
 
+const STATE_LABELS: Record<OptionState, string> = {
+    correct: 'Твоя відповідь, правильно',
+    incorrect: 'Твоя відповідь',
+    help: 'Правильна відповідь',
+    selected: 'Твоя відповідь',
+    '': '',
+};
+
 @Component({
     selector: 'app-answer-option',
-    imports: [MatButtonModule],
+    imports: [IconComponent],
     templateUrl: './answer-option.component.html',
     styleUrl: './answer-option.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,4 +55,13 @@ export class AnswerOptionComponent {
         }
         return '';
     });
+
+    protected readonly stateLabel = computed(() => STATE_LABELS[this.state()]);
+
+    /** aria-disabled instead of disabled: the keyboard focus stays where it was after answering. */
+    protected onClick() {
+        if (!this.isDisabled()) {
+            this.choose.emit(this.option().number);
+        }
+    }
 }

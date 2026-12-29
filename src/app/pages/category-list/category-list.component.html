@@ -1,16 +1,54 @@
-@for (category of categories; track $index) {
-    @let categoryProgress = progress()[category.id];
-    <div class="category">
-        <div class="title">{{category.name}}</div>
-        <div class="btns">
-            <a matButton="outlined" class="full-width" [routerLink]="['/test', category.id]">Іспит</a>
-            <a matButton="outlined" class="full-width" [routerLink]="['/category', category.id]">
-                @if (categoryProgress) {
-                    Продовжити · {{answeredCount(categoryProgress)}}/{{categoryProgress.questionIds.length}}
-                } @else {
-                    Усі питання
-                }
-            </a>
-        </div>
+<h1 class="page-title">Теми</h1>
+<p class="page-lead">
+    @if (total()) {
+        Правильно відповідаєш на {{ known() }} з {{ total() }} питань
+    } @else {
+        Питання за розділами ПДР, з поясненнями
+    }
+</p>
+
+<div class="search">
+    <app-icon name="search" />
+    <input type="search" aria-label="Знайти тему" placeholder="Знайти тему" autocomplete="off" enterkeyhint="search"
+        [value]="query()" (input)="query.set($any($event.target).value)" />
+</div>
+
+@for (group of groups(); track group.title) {
+    <section>
+        <h2>{{ group.title }}</h2>
+        <ul>
+            @for (topic of group.topics; track topic.id) {
+                <li class="topic">
+                    <h3><a [routerLink]="['/category', topic.id]">{{ topic.name }}</a></h3>
+
+                    <div class="meter" aria-hidden="true">
+                        @if (topic.total) {
+                            <span class="good" [style.width.%]="(topic.correct / topic.total) * 100"></span>
+                            <span class="bad" [style.width.%]="(topic.mistakes / topic.total) * 100"></span>
+                        }
+                    </div>
+
+                    <div class="foot">
+                        <span class="meta">
+                            @if (topic.position) {
+                                <strong>Пройдено {{ topic.position }}</strong>
+                            } @else if (topic.total) {
+                                {{ topic.totalText }}
+                            }
+                            @if (topic.mistakes) {
+                                <span class="mistakes">{{ topic.mistakesText }}</span>
+                            }
+                        </span>
+                        <a class="exam" [routerLink]="['/test', topic.id]" [attr.aria-label]="'Іспит: ' + topic.name">Іспит</a>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+} @empty {
+    <div class="empty-state" role="status">
+        <h2>Такої теми немає</h2>
+        <p>Спробуй інше слово, наприклад «обгін» або «знаки».</p>
+        <button matButton="outlined" (click)="query.set('')">Показати всі теми</button>
     </div>
 }

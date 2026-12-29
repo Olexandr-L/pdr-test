@@ -28,6 +28,16 @@ export function countMistakes(answers: UserAnswer[]): number {
     return answers.filter((a) => isAnswered(a) && !a.isCorrect).length;
 }
 
+/** How a question looks in the progress lines; "empty" is not answered. */
+export type AnswerMark = 'correct' | 'wrong' | 'empty';
+
+export function answerMark(answer: UserAnswer | null | undefined): AnswerMark {
+    if (!answer || !isAnswered(answer)) {
+        return 'empty';
+    }
+    return answer.isCorrect ? 'correct' : 'wrong';
+}
+
 export interface TestSummary {
     mode: TestMode;
     correct: number;
@@ -55,16 +65,22 @@ export function summarizeTest(test: TestData): TestSummary {
 
 const refKey = (categoryId: number, questionId: number) => `${categoryId}:${questionId}`;
 
+interface LatestResult {
+    ref: QuestionRef;
+    isCorrect: boolean;
+    at: number;
+}
+
 /**
- * A question is a mistake if the latest answer to it (in any mode) was wrong; skipped questions
- * do not count. Answers come from the finished runs and from `log`, the answers recorded as they
- * are given, so a wrong answer counts before its run is finished.
+ * The latest answer to each question (in any mode); skipped questions do not count. Answers come
+ * from the finished runs and from `log`, the answers recorded as they are given, so an answer
+ * counts before its run is finished.
  *
  * "Latest" is by the time of the answer; answers saved before it was recorded fall back to the
  * time the run was finished (its id).
  */
-export function getMistakeRefs(tests: TestData[], log: AnswerRecord[] = []): QuestionRef[] {
-    const lastResult = new Map<string, { ref: QuestionRef; isCorrect: boolean; at: number }>();
+function latestResults(tests: TestData[], log: AnswerRecord[]): LatestResult[] {
+    const lastResult = new Map<string, LatestResult>();
 
     const add = (categoryId: number, questionId: number, isCorrect: boolean, at: number) => {
         const key = refKey(categoryId, questionId);
@@ -87,7 +103,27 @@ export function getMistakeRefs(tests: TestData[], log: AnswerRecord[] = []): Que
 
     log.forEach(({ categoryId, questionId, isCorrect, answeredAt }) => add(categoryId, questionId, isCorrect, answeredAt));
 
-    return [...lastResult.values()].filter(({ isCorrect }) => !isCorrect).map(({ ref }) => ref);
+    return [...lastResult.values()];
+}
+
+/** A question is a mistake if the latest answer to it was wrong. */
+export function getMistakeRefs(tests: TestData[], log: AnswerRecord[] = []): QuestionRef[] {
+    return latestResults(tests, log).filter(({ isCorrect }) => !isCorrect).map(({ ref }) => ref);
+}
+
+export interface TopicStats {
+    correct: number;
+    mistakes: number;
+}
+
+/** Per topic: how many questions were last answered correctly and how many wrongly. */
+export function getTopicStats(tests: TestData[], log: AnswerRecord[] = []): Record<number, TopicStats> {
+    const stats: Record<number, TopicStats> = {};
+    for (const { ref, isCorrect } of latestResults(tests, log)) {
+        const topic = (stats[ref.categoryId] ??= { correct: 0, mistakes: 0 });
+        topic[isCorrect ? 'correct' : 'mistakes']++;
+    }
+    return stats;
 }
 
 export function shuffle<T>(items: T[]): T[] {

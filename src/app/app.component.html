@@ -1,14 +1,31 @@
-<header class="app-header">
-  <mat-toolbar>
-    <a class="brand" routerLink="/">
-      <span class="logo" aria-hidden="true">🚗</span>
-      <span class="mat-toolbar-title">Тести ПДР для Марінуськи-красотуськи</span>
-    </a>
-    <app-cloud-status />
-  </mat-toolbar>
-  <app-breadcrumbs class="header-crumbs" />
-</header>
-<main class="content">
-  <app-storage-alert />
+<a class="skip-link" href="#main" (click)="skipToContent($event)">До вмісту</a>
+
+@if (route(); as route) {
+  @if (!route.data['focus']) {
+    <header class="app-header">
+      <div class="bar">
+        <a class="brand" routerLink="/">
+          <img class="logo" src="icons/icon.svg" alt="" width="36" height="36" />
+          <span>ПДР для Марінуськи</span>
+        </a>
+
+        <nav class="nav" aria-label="Розділи">
+          @for (item of nav; track item.link) {
+            <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.link === '/' }">
+              <app-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+
+        <app-account-menu />
+      </div>
+    </header>
+  }
+}
+
+<main id="main" #main tabindex="-1" [class.focus-mode]="route()?.data?.['focus']">
+  <app-storage-alert [suggest]="route()?.routeConfig?.path === ''" [quiet]="!!route()?.data?.['focus']" />
   <router-outlet />
 </main>

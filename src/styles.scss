@@ -1,74 +1,197 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
 html {
   height: 100%;
+  // Follows the system theme; ThemeService overrides it when the user picks one in the menu.
+  // Material's theme and the tokens below are built on light-dark(), so nothing else has to change.
+  color-scheme: light dark;
+
   @include mat.theme((color: (primary: mat.$rose-palette,
         tertiary: mat.$red-palette,
       ),
       typography: (plain-family: 'Manrope, Roboto, sans-serif',
-        brand-family: 'Manrope, Roboto, sans-serif',
+        brand-family: 'Overpass, Manrope, sans-serif',
       ),
       density: 0,
     ));
 
-  @include mat.toolbar-overrides((container-background-color: transparent,
-      container-text-color: var(--mat-sys-primary),
+  @include mat.button-overrides((outlined-container-shape: 12px,
+      filled-container-shape: 12px,
+      tonal-container-shape: 12px,
+      text-container-shape: 12px,
+      outlined-container-height: 44px,
+      filled-container-height: 44px,
+      tonal-container-height: 44px,
+      text-container-height: 44px,
+      outlined-label-text-weight: 700,
+      filled-label-text-weight: 700,
+      tonal-label-text-weight: 700,
+      text-label-text-weight: 700,
+      outlined-outline-color: var(--app-line-strong),
     ));
 
-  // Rounded "pill" shape for all buttons.
-  @include mat.button-overrides((outlined-container-shape: 14px,
-      filled-container-shape: 14px,
-      tonal-container-shape: 14px,
-      text-container-shape: 14px,
-      protected-container-shape: 14px,
+  @include mat.dialog-overrides((container-shape: 20px,
+      subhead-weight: 800,
+      subhead-tracking: -0.01em,
+      supporting-text-color: var(--app-ink),
+      supporting-text-size: 16px,
+      container-color: var(--app-surface),
     ));
 
-  @include mat.dialog-overrides((container-shape: 24px,
-    ));
+  // Typefaces: Overpass comes from highway signage and is used for headings and numbers.
+  --app-display: 'Overpass', 'Manrope', sans-serif;
 
-  @include mat.progress-bar-overrides((active-indicator-height: 8px,
-      track-height: 8px,
-      track-shape: 999px,
-    ));
+  // Surfaces and text.
+  --app-bg: light-dark(#fbf6f8, #161013);
+  --app-surface: light-dark(#ffffff, #221a1e);
+  --app-surface-dim: light-dark(#f3eaee, #2d2328);
+  --app-ink: light-dark(#26181e, #f3e6eb);
+  --app-ink-soft: light-dark(#66535b, #c4b0b8);
+  --app-line: light-dark(#e9dbe1, #3b2f35);
+  --app-line-strong: light-dark(#927b85, #8f7a83);
 
-  // Border for card blocks (timer, question grid, summary, topics).
-  --app-border-color: #ffd9e1;
+  // The raspberry panel (exam). White text on it in both themes.
+  --app-hero: light-dark(#b30058, #830a47);
 
-  // Shared tokens for cards.
-  --app-radius: 20px;
-  --app-card-bg: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 85%, transparent);
-  --app-shadow: 0 1px 2px rgb(140 20 60 / 0.06), 0 8px 24px -8px rgb(140 20 60 / 0.14);
-  --app-shadow-hover: 0 2px 4px rgb(140 20 60 / 0.08), 0 14px 32px -10px rgb(140 20 60 / 0.24);
+  // Answer states. "Wrong" is an orange red so it is not confused with the raspberry brand colour.
+  --app-good: light-dark(#14713a, #82dca4);
+  --app-good-bg: light-dark(#e4f4ea, #17321f);
+  --app-bad: light-dark(#b8360a, #ffb294);
+  --app-bad-bg: light-dark(#fdebe3, #43200f);
+
+  --app-width: 960px;
+  --app-gutter: 16px;
   --app-transition: 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  background-image:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--mat-sys-primary-container) 70%, transparent) 0, transparent 45%),
-    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--mat-sys-tertiary-container) 45%, transparent) 0, transparent 40%);
-  background-attachment: fixed;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-
-  // Reset the user agent margin.
   margin: 0;
   min-height: 100%;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: var(--mat-sys-body-large);
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* You can add global styles to this file, and also import other style files */
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--app-display);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// Page heading shared by the list pages.
+.page-title {
+  font-size: clamp(28px, 5vw, 36px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.page-lead {
+  margin: 6px 0 0;
+  color: var(--app-ink-soft);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  text-align: center;
+
+  h1,
+  h2 {
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 0;
+    max-width: 44ch;
+    color: var(--app-ink-soft);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+}
+
+// Only for screen readers.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Icon-only button with a full-size touch target.
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--app-ink);
+  cursor: pointer;
+  transition: background-color var(--app-transition);
+
+  &:hover {
+    background: var(--app-surface-dim);
+  }
+}
+
+// The question grid opens as a bottom sheet on phones.
+@media (max-width: 599px) {
+  .cdk-overlay-pane.sheet {
+    position: fixed !important;
+    inset: auto 0 0;
+    width: 100% !important;
+    max-width: none !important;
+    --mat-dialog-container-shape: 20px 20px 0 0;
+  }
+}
+
+.cdk-overlay-pane.image-pane {
+  --mat-dialog-container-color: #fff;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

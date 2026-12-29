@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    ElementRef,
+    inject,
+    Injector,
+    input,
+    output,
+    viewChild,
+} from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import {
     QuestionOptionsKeys,
     QuestionWithCategory,
@@ -7,17 +19,23 @@ import {
 import { isAnswered } from '@app/core/utils/test.utils';
 import { AnswerOptionComponent, AnswerOptionView } from '../answer-option/answer-option.component';
 import { ExplanationComponent } from '../explanation/explanation.component';
+import { IconComponent } from '../icon/icon.component';
+import { ImageDialogComponent } from '../image-dialog/image-dialog.component';
 
 const OPTION_KEYS: QuestionOptionsKeys[] = ['1', '2', '3', '4', '5'];
 
 @Component({
     selector: 'app-question-card',
-    imports: [AnswerOptionComponent, ExplanationComponent],
+    imports: [AnswerOptionComponent, ExplanationComponent, IconComponent],
     templateUrl: './question-card.component.html',
     styleUrl: './question-card.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionCardComponent {
+    private readonly dialog = inject(MatDialog);
+    private readonly injector = inject(Injector);
+    private readonly verdict = viewChild<ElementRef<HTMLElement>>('verdict');
+
     public readonly question = input.required<QuestionWithCategory | null>();
     public readonly answer = input.required<UserAnswer | null>();
     /** false in an exam: the selected option is only highlighted, without "correct/incorrect". */
@@ -35,14 +53,25 @@ export class QuestionCardComponent {
 
     public readonly status = computed(() => {
         if (!this.isAnswered()) {
-            return 'Без відповіді';
+            return 'Питання пропущено';
         }
         return this.answer()?.isCorrect ? 'Правильно' : 'Неправильно';
     });
 
-    public readonly correctOption = computed(() => {
-        const correct = this.question()?.answer;
-        return this.options().find((option) => option.number === correct) ?? null;
+    public readonly imageSrc = computed(() => {
+        const question = this.question();
+        return question?.image ? `./assets/images/${question.category}/${question.id}.jpg` : null;
+    });
+
+    /** Read out by a screen reader right after answering. */
+    protected readonly announcement = computed(() => {
+        if (!this.showExplanation() || this.readonly()) {
+            return '';
+        }
+        const correct = this.options().find((option) => option.number === this.question()?.answer);
+        return this.answer()?.isCorrect || !correct
+            ? this.status()
+            : `${this.status()}. Правильна відповідь: ${correct.number}. ${correct.text}`;
     });
 
     public readonly options = computed<AnswerOptionView[]>(() => {
@@ -56,4 +85,22 @@ export class QuestionCardComponent {
             return text ? [{ number: Number(key), text }] : [];
         });
     });
+
+    /** Brings the start of the explanation on screen if it is below the fold; the answers stay visible. */
+    public revealExplanation() {
+        afterNextRender(
+            () => this.verdict()?.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+            { injector: this.injector },
+        );
+    }
+
+    protected openImage(src: string) {
+        this.dialog.open(ImageDialogComponent, {
+            data: src,
+            width: '1100px',
+            maxWidth: '96vw',
+            panelClass: 'image-pane',
+            ariaLabel: 'Ілюстрація до питання',
+        });
+    }
 }

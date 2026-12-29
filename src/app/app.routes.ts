@@ -1,24 +1,17 @@
-import { ParamMap, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, CanDeactivateFn, Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
-import { ResultComponent } from './pages/result/result.component';
-import { ResultListComponent } from './pages/result-list/result-list.component';
-import { CategoryListComponent } from './pages/category-list/category-list.component';
 import { categories } from './core/maps/categories.map';
-import { Breadcrumb, BreadcrumbsFn } from './shared/components/breadcrumbs/breadcrumbs.component';
+import type { TestComponent } from './pages/test/test.component';
 
-const CATEGORY_LIST: Breadcrumb = { label: 'Тести по темах', link: '/category-list' };
-const RESULT_LIST: Breadcrumb = { label: 'Мої результати', link: '/result' };
+const categoryName = (route: ActivatedRouteSnapshot) =>
+    categories.find((category) => category.id === Number(route.params['id']))?.name ?? 'Тема';
 
-const categoryName = (params: ParamMap) =>
-    categories.find((category) => category.id === Number(params.get('id')))?.name ?? 'Тема';
+const loadTest = () => import('./pages/test/test.component').then((m) => m.TestComponent);
 
-const resultDate = (params: ParamMap) =>
-    new Intl.DateTimeFormat('uk-UA', { dateStyle: 'short', timeStyle: 'short' }).format(
-        Number(params.get('id')),
-    );
+/** An exam is taken in one go: ask before leaving it. */
+const confirmLeave: CanDeactivateFn<TestComponent> = (component) => component.canLeave();
 
-const breadcrumbs = (fn: BreadcrumbsFn) => ({ breadcrumbs: fn });
-
+/** `data.focus`: no app header or navigation, the page has its own bar. */
 export const routes: Routes = [
     {
         path: '',
@@ -26,48 +19,49 @@ export const routes: Routes = [
     },
     {
         path: 'test',
-        loadComponent: () => import('./pages/test/test.component').then((m) => m.TestComponent),
-        data: { mode: 'exam', ...breadcrumbs(() => [{ label: 'Іспит' }]) },
+        loadComponent: loadTest,
+        canDeactivate: [confirmLeave],
+        title: 'Іспит',
+        data: { mode: 'exam', focus: true },
     },
     {
         path: 'test/:id',
-        loadComponent: () => import('./pages/test/test.component').then((m) => m.TestComponent),
-        data: {
-            mode: 'categoryExam',
-            ...breadcrumbs((params) => [CATEGORY_LIST, { label: `Іспит: ${categoryName(params)}` }]),
-        },
+        loadComponent: loadTest,
+        canDeactivate: [confirmLeave],
+        title: (route) => `Іспит: ${categoryName(route)}`,
+        data: { mode: 'categoryExam', focus: true },
     },
     {
         path: 'category-list',
-        component: CategoryListComponent,
-        data: breadcrumbs(() => [{ label: CATEGORY_LIST.label }]),
+        loadComponent: () =>
+            import('./pages/category-list/category-list.component').then((m) => m.CategoryListComponent),
+        title: 'Теми',
     },
     {
         path: 'category',
-        redirectTo: ''
+        redirectTo: 'category-list',
     },
     {
         path: 'category/:id',
-        loadComponent: () => import('./pages/test/test.component').then((m) => m.TestComponent),
-        data: {
-            mode: 'learning',
-            ...breadcrumbs((params) => [CATEGORY_LIST, { label: categoryName(params) }]),
-        },
+        loadComponent: loadTest,
+        title: categoryName,
+        data: { mode: 'learning', focus: true },
     },
     {
         path: 'mistakes',
-        loadComponent: () => import('./pages/test/test.component').then((m) => m.TestComponent),
-        data: { mode: 'mistakes', ...breadcrumbs(() => [{ label: 'Робота над помилками' }]) },
+        loadComponent: loadTest,
+        title: 'Робота над помилками',
+        data: { mode: 'mistakes', focus: true },
     },
     {
         path: 'result',
-        component: ResultListComponent,
-        data: breadcrumbs(() => [{ label: RESULT_LIST.label }]),
+        loadComponent: () => import('./pages/result-list/result-list.component').then((m) => m.ResultListComponent),
+        title: 'Результати',
     },
     {
         path: 'result/:id',
-        component: ResultComponent,
-        data: breadcrumbs((params) => [RESULT_LIST, { label: `Результат від ${resultDate(params)}` }]),
+        loadComponent: () => import('./pages/result/result.component').then((m) => m.ResultComponent),
+        title: 'Результат',
     },
     {
         // Unknown or removed pages (e.g. the former "/backup") open the home page instead of a blank one.

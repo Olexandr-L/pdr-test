@@ -1,2 +1,3 @@
-<div class="timer-display">{{ displayTime() }}</div>
-<mat-progress-bar mode="determinate" [value]="progress()"></mat-progress-bar>
+<app-icon name="clock" />
+<span role="timer" [attr.aria-label]="'Залишилось ' + displayTime()">{{ displayTime() }}</span>
+<span class="sr-only" role="status">{{ announcement() }}</span>

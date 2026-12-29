@@ -1,0 +1,53 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+/** 24×24 stroke icons. */
+const ICONS = {
+    'arrow-left': 'M19 12H5M12 19l-7-7 7-7',
+    'arrow-right': 'M5 12h14M12 5l7 7-7 7',
+    'chevron-right': 'M9 6l6 6-6 6',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    cross: 'M6 6l12 12M18 6L6 18',
+    minus: 'M6 12h12',
+    search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4',
+    home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
+    book: 'M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V20',
+    chart: 'M5 20v-9M12 20V4M19 20v-6',
+    repeat: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
+    clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',
+    grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    cloud: 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z',
+    zoom: 'M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6',
+    external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+    alert: 'M12 9v4M12 17h.01M10.3 4.2L2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/** Decorative: the text next to it (or the button's aria-label) carries the meaning. */
+@Component({
+    selector: 'app-icon',
+    host: { 'aria-hidden': 'true' },
+    template: `<svg viewBox="0 0 24 24"><path [attr.d]="path()" /></svg>`,
+    styles: `
+        :host {
+            display: inline-flex;
+            flex-shrink: 0;
+            width: var(--icon-size, 22px);
+            height: var(--icon-size, 22px);
+        }
+        svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class IconComponent {
+    public readonly name = input.required<IconName>();
+    protected readonly path = computed(() => ICONS[this.name()]);
+}

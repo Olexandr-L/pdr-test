@@ -46,7 +46,7 @@ function authErrorMessage(error: unknown): string | null {
         case 'auth/user-cancelled':
             return null;
         case 'auth/popup-blocked':
-            return 'Браузер заблокував вікно входу. Дозвольте спливаючі вікна для сайту й спробуйте ще раз.';
+            return 'Браузер заблокував вікно входу. Дозволь спливаючі вікна для сайту й спробуй ще раз.';
         case 'auth/unauthorized-domain':
             return 'Цей сайт не додано до дозволених доменів у Firebase (Authentication → Settings → Authorized domains).';
         case 'auth/operation-not-allowed':
@@ -54,7 +54,7 @@ function authErrorMessage(error: unknown): string | null {
         case 'auth/network-request-failed':
             return 'Немає з’єднання з інтернетом.';
         default:
-            return 'Не вдалося увійти. Спробуйте ще раз.';
+            return 'Не вдалося увійти. Спробуй ще раз.';
     }
 }
 

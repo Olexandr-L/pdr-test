@@ -1,5 +1,11 @@
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import {
+    provideRouter,
+    TitleStrategy,
+    withInMemoryScrolling,
+    withRouterConfig,
+    withViewTransitions,
+} from '@angular/router';
 
 import { routes } from './app.routes';
 import { provideStore } from '@ngxs/store';
@@ -9,12 +15,20 @@ import { TestsState } from './core/storages/tests/tests.state';
 import { ProgressState } from './core/storages/progress/progress.state';
 import { AnswersState } from './core/storages/answers/answers.state';
 import { withPersistence } from './core/persistence/storage-plugin.config';
+import { PageTitleStrategy } from './core/page-title.strategy';
 import { CloudSyncService } from './core/cloud/cloud-sync.service';
 
 export const appConfig: ApplicationConfig = {
     providers: [
         provideBrowserGlobalErrorListeners(),
-        provideRouter(routes),
+        provideRouter(
+            routes,
+            withViewTransitions({ skipInitialTransition: true }),
+            withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+            // Keeps the browser history right when leaving an exam with "Back" is cancelled.
+            withRouterConfig({ canceledNavigationResolution: 'computed' }),
+        ),
+        { provide: TitleStrategy, useExisting: PageTitleStrategy },
         provideStore(
             [QuestionsState, TestsState, ProgressState, AnswersState],
             withPersistence(),

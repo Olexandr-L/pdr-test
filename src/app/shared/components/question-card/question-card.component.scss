@@ -1,59 +1,98 @@
 :host {
-  display: block;
+    display: block;
 }
 
 .question {
-    padding: 20px;
-    border: 1px solid var(--app-border-color);
-    border-radius: var(--app-radius);
-    background: var(--app-card-bg);
-    box-shadow: var(--app-shadow);
+    display: grid;
+    gap: 20px;
+
+    // A wide screen shows the picture and the answers side by side, without scrolling.
+    @media (min-width: 860px) {
+        &.with-image {
+            grid-template-columns: 1fr 1fr;
+            gap: 24px 28px;
+            align-items: start;
+
+            .question-text,
+            .explanation {
+                grid-column: 1 / -1;
+            }
+        }
+    }
 }
 
 .question-text {
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.45;
+    max-width: 62ch;
+    font: 700 clamp(19px, 2.4vw, 23px)/1.4 'Manrope', sans-serif;
     letter-spacing: -0.01em;
-    margin-bottom: 18px;
+    text-wrap: pretty;
 }
 
 .image {
     display: block;
     width: 100%;
-    max-width: 480px;
-    height: auto;
-    margin: 0 auto 18px;
-    border-radius: 14px;
-    box-shadow: var(--app-shadow);
+    max-width: 520px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--app-ink-soft);
+    cursor: zoom-in;
+
+    img {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        max-height: 420px;
+        border: 1px solid var(--app-line);
+        border-radius: 12px;
+        // Signs and tables are drawn on white.
+        background: #fff;
+        object-fit: contain;
+    }
+
+    &:hover .zoom {
+        color: var(--app-ink);
+    }
+}
+
+.zoom {
+    --icon-size: 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 6px 4px 0;
+    font: 600 14px/1.4 'Manrope', sans-serif;
 }
 
 .options {
-    display: flex;
+    display: grid;
     gap: 10px;
-    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .explanation {
-    --explanation-accent: #4caf50;
+    --accent: var(--app-good);
 
-    margin-top: 18px;
-    padding: 14px 18px;
-    border-left: 4px solid var(--explanation-accent);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--explanation-accent) 10%, var(--app-card-bg));
-    line-height: 1.5;
+    padding: 18px;
+    border-radius: 16px;
+    background: var(--app-good-bg);
 
     &.is-incorrect {
-        --explanation-accent: #f44336;
-    }
-
-    p {
-        margin: 8px 0 0;
+        --accent: var(--app-bad);
+        background: var(--app-bad-bg);
     }
 }
 
-.explanation-title {
-    font-weight: 700;
-    color: var(--explanation-accent);
+.verdict {
+    // Leaves room for the first lines of the text above the action bar.
+    scroll-margin-bottom: 190px;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--accent);
 }

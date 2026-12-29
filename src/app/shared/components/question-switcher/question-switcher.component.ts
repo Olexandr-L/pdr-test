@@ -2,6 +2,7 @@ import {
     afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
+    computed,
     ElementRef,
     inject,
     input,
@@ -9,16 +10,22 @@ import {
     signal,
     viewChildren,
 } from '@angular/core';
-import { MatButtonAppearance, MatButtonModule } from '@angular/material/button';
 import { UserAnswer } from '@app/core/interfaces/questions.interfaces';
-import { isAnswered } from '@app/core/utils/test.utils';
+import { answerMark, AnswerMark } from '@app/core/utils/test.utils';
 
 /** How far (px) the mouse must move before a press turns into a drag instead of a click. */
 const DRAG_THRESHOLD = 5;
 
+const STATE_LABELS: Record<AnswerMark, string> = { correct: 'правильно', wrong: 'помилка', empty: 'без відповіді' };
+
+/** What a screen reader says for a question number; in an exam (`reveal` is false) without the outcome. */
+export function questionLabel(index: number, answer: UserAnswer | undefined, reveal: boolean): string {
+    const mark = answerMark(answer);
+    return `Питання ${index + 1}, ${!reveal && mark !== 'empty' ? 'є відповідь' : STATE_LABELS[mark]}`;
+}
+
 @Component({
     selector: 'app-question-switcher',
-    imports: [MatButtonModule],
     templateUrl: './question-switcher.component.html',
     styleUrl: './question-switcher.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +47,12 @@ export class QuestionSwitcherComponent {
     /** false in an exam: show only "answered / not yet", without the green/red fill. */
     public readonly reveal = input<boolean>(true);
 
+    /** Show only these questions (indexes in `answers`); null shows all. */
+    public readonly only = input<number[] | null>(null);
+
     public readonly setQuestionIndex = output<number>();
+
+    protected readonly visible = computed(() => this.only() ?? this.answers().map((_, index) => index));
 
     protected readonly dragging = signal(false);
 
@@ -54,7 +66,7 @@ export class QuestionSwitcherComponent {
     constructor() {
         // Keep the current question centered in the row.
         afterRenderEffect(() => {
-            const item: HTMLElement | undefined = this.items()[this.currentQuestionIndex()]?.nativeElement;
+            const item: HTMLElement | undefined = this.items()[this.visible().indexOf(this.currentQuestionIndex())]?.nativeElement;
             if (item) {
                 this.scrollToCenter(item);
             }
@@ -74,14 +86,13 @@ export class QuestionSwitcherComponent {
         );
     }
 
-    public buttonAppearance(index: number): MatButtonAppearance {
-        if (index === this.currentQuestionIndex()) {
-            return 'filled';
-        }
-        if (!this.reveal() && isAnswered(this.answers()[index])) {
-            return 'tonal';
-        }
-        return 'outlined';
+    protected state(index: number): string {
+        const mark = answerMark(this.answers()[index]);
+        return !this.reveal() && mark !== 'empty' ? 'answered' : mark;
+    }
+
+    protected label(index: number): string {
+        return questionLabel(index, this.answers()[index], this.reveal());
     }
 
     protected onPointerDown(event: PointerEvent) {

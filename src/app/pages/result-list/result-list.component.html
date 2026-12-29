@@ -1,40 +1,27 @@
-@for (item of results(); track item.id) {
-    <a class="result-card"
-       [class.passed]="item.passed === true"
-       [class.failed]="item.passed === false"
-       [routerLink]="['/result', item.id]">
-        <div class="head">
-            <div class="meta">
-                <span class="index">№{{ item.index }}</span>
-                <span class="date">{{ item.id | date: 'short' }}</span>
-            </div>
-            <span class="mode">{{ item.mode }}</span>
-        </div>
+@if (results().length) {
+    <h1 class="page-title">Результати</h1>
+    <p class="page-lead">Складено {{ passedCount() }} з {{ examsText() }}</p>
 
-        <!-- The badge always takes up space so the stats blocks stay aligned. -->
-        <div class="status" [class.placeholder]="item.passed === null">
-            @if (item.passed !== null) {
-                {{ item.passed ? 'Складено 🌞' : 'Не складено 😿' }}
-            } @else {
-                &nbsp;
-            }
-        </div>
-
-        <div class="stats">
-            <div class="stat correct">
-                <span class="value">{{ item.correctAnswers }}</span>
-                <span class="label">Правильні</span>
-            </div>
-            <div class="stat mistakes">
-                <span class="value">{{ item.errors }}</span>
-                <span class="label">Помилки</span>
-            </div>
-            <div class="stat">
-                <span class="value">{{ item.skipped }}</span>
-                <span class="label">Пропущено</span>
-            </div>
-        </div>
-    </a>
-} @empty {
-    <div class="empty">Ще немає жодного результату</div>
+    <ul>
+        @for (item of results(); track item.id) {
+            <li>
+                <a class="row" [class.passed]="item.passed" [routerLink]="['/result', item.id]">
+                    <span class="mark"><app-icon [name]="item.passed ? 'check' : 'cross'" /></span>
+                    <span class="text">
+                        <span class="label">{{ item.passed ? 'Складено' : 'Не складено' }}</span>
+                        <span class="hint">{{ item.topic ?? 'Іспит' }}</span>
+                        <span class="hint">{{ item.id | date: 'd MMMM y, HH:mm' }}</span>
+                    </span>
+                    <span class="score">{{ item.correct }}<small>/{{ item.marks.length }}</small></span>
+                    <app-road-line [marks]="item.marks" />
+                </a>
+            </li>
+        }
+    </ul>
+} @else {
+    <div class="empty-state">
+        <h1>Тут будуть твої іспити</h1>
+        <p>Після кожного іспиту можна переглянути відповіді й розібрати помилки.</p>
+        <div class="buttons"><a matButton="filled" routerLink="/test">Почати іспит</a></div>
+    </div>
 }

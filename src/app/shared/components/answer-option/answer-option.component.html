@@ -1,4 +1,14 @@
-<button matButton="outlined" [disabled]="isDisabled()" [class]="state()" class="option-button"
-    (click)="choose.emit(option().number)">
-    {{ option().text }}
+<button class="option" [class]="state()" [attr.aria-disabled]="isDisabled()" (click)="onClick()">
+    <span class="marker" aria-hidden="true">
+        @switch (state()) {
+            @case ('correct') { <app-icon name="check" /> }
+            @case ('help') { <app-icon name="check" /> }
+            @case ('incorrect') { <app-icon name="cross" /> }
+            @default { {{ option().number }} }
+        }
+    </span>
+    <span class="text">{{ option().text }}</span>
+    @if (stateLabel(); as label) {
+        <span class="state">{{ label }}</span>
+    }
 </button>

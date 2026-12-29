@@ -4,12 +4,27 @@
     <meta charset="utf-8" />
     <title>ПДР для Марінуськи</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Тести ПДР: іспит, теми, робота над помилками" />
+    <meta name="theme-color" content="#fbf6f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161013" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <script>
+      // Before the first paint, so a theme picked in the menu does not flash. See ThemeService.
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.style.colorScheme = theme;
+        }
+      } catch {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Overpass:wght@700;800&display=swap"
       rel="stylesheet"
     />
   </head>

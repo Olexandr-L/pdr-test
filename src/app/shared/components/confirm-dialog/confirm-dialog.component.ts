@@ -6,6 +6,7 @@ export interface ConfirmDialogData {
     title: string;
     message: string;
     confirmText: string;
+    cancelText: string;
 }
 
 @Component({
@@ -15,7 +16,7 @@ export interface ConfirmDialogData {
         <h2 mat-dialog-title>{{ data.title }}</h2>
         <mat-dialog-content>{{ data.message }}</mat-dialog-content>
         <mat-dialog-actions align="end">
-            <button matButton [mat-dialog-close]="false">Скасувати</button>
+            <button matButton [mat-dialog-close]="false">{{ data.cancelText }}</button>
             <button matButton="filled" [mat-dialog-close]="true">{{ data.confirmText }}</button>
         </mat-dialog-actions>
     `,

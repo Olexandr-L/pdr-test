@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output } from '@angular/core';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
+import { IconComponent } from '../icon/icon.component';
+
+/** The last minutes are highlighted. */
+const WARNING_SECONDS = 120;
 
 @Component({
 	selector: 'app-timer',
-	imports: [MatProgressBarModule],
+	imports: [IconComponent],
 	templateUrl: './timer.component.html',
 	styleUrl: './timer.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: { '[class.warning]': 'warning()' },
 })
 export class TimerComponent {
 	public readonly minutes = input<number>(20);
@@ -26,8 +30,15 @@ export class TimerComponent {
 		return Math.max(this.totalSeconds() - elapsedSeconds, 0);
 	});
 
-	public readonly progress = computed(() => {
-		return 100 - (this.remainingSeconds() / this.totalSeconds()) * 100;
+	protected readonly warning = computed(() => this.remainingSeconds() <= WARNING_SECONDS);
+
+	/** For screen readers: only the moments that matter, not every second. */
+	protected readonly announcement = computed(() => {
+		const remaining = this.remainingSeconds();
+		if (remaining <= 60) {
+			return 'Залишилась 1 хвилина';
+		}
+		return remaining <= 300 ? 'Залишилось 5 хвилин' : '';
 	});
 
 	public readonly displayTime = computed(() => {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { IconComponent } from '../icon/icon.component';
 import { Store } from '@ngxs/store';
 import { QuestionWithCategory } from '@app/core/interfaces/questions.interfaces';
 import { RulesService } from '@app/core/services/rules.service';
@@ -8,6 +9,7 @@ import { QuestionsState } from '@app/core/storages/questions/questions.state';
 /** Explanation text and rule excerpts for a question. */
 @Component({
     selector: 'app-explanation',
+    imports: [IconComponent],
     templateUrl: './explanation.component.html',
     styleUrl: './explanation.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

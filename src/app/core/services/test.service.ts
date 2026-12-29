@@ -49,6 +49,11 @@ export class TestService {
 
     public readonly currentAnswer = computed(() => this._answers()[this._currentQuestionIndex()] ?? null);
 
+    /** An exam has answers and is not finished: leaving the page would lose it. */
+    public hasUnsavedExam(): boolean {
+        return this.isExam() && this._loaded() && !this.finished && this._answers().some(isAnswered);
+    }
+
     public setAnswer(answer: number) {
         const question = this.currentQuestion();
         const index = this._currentQuestionIndex();

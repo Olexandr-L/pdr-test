@@ -1,10 +1,33 @@
+<a class="back" [routerLink]="backLink()"><app-icon name="arrow-left" />{{ isExam ? 'Результати' : 'Теми' }}</a>
+
 @if (testData; as test) {
     <app-summary [test]="test" />
 
-    <app-question-switcher [answers]="answers" [currentQuestionIndex]="currentQuestionIndex()"
+    <div class="review">
+        <h2>Перегляд відповідей</h2>
+        @if (failed.length && failed.length < answers.length) {
+            <div class="filter" role="group" aria-label="Які питання показати">
+                <button [attr.aria-pressed]="onlyFailed()" (click)="setFilter(true)">{{ hasSkipped ? 'Помилки й пропуски' : 'Помилки' }}: {{ failed.length }}</button>
+                <button [attr.aria-pressed]="!onlyFailed()" (click)="setFilter(false)">Усі: {{ answers.length }}</button>
+            </div>
+        }
+    </div>
+
+    <app-question-switcher [answers]="answers" [only]="visible()" [currentQuestionIndex]="currentQuestionIndex()"
         (setQuestionIndex)="setQuestionIndex($event)" />
 
     <app-question-card [question]="currentQuestion()" [answer]="currentAnswer()" [readonly]="true" [explain]="true" />
+
+    @if (visible().length > 1) {
+        <div class="actions">
+            <button matButton="outlined" [disabled]="position() <= 0" (click)="step(-1)">Назад</button>
+            <button matButton="tonal" [disabled]="position() >= visible().length - 1" (click)="step(1)">Далі</button>
+        </div>
+    }
 } @else {
-    <p class="empty">Результат не знайдено.</p>
+    <div class="empty-state">
+        <h1>Результат не знайдено</h1>
+        <p>Можливо, він збережений на іншому пристрої. Увійди через Google, щоб побачити всі результати.</p>
+        <div class="buttons"><a matButton="filled" routerLink="/result">До результатів</a></div>
+    </div>
 }

@@ -1,45 +1,55 @@
-<section class="hero">
-    <h1>Привіт! 👋</h1>
-    <p>Обирай режим і готуйся до іспиту.</p>
-</section>
+<h1 class="page-title">Привіт, Марінусько-красотусько!</h1>
+<p class="page-lead">{{ lead() }}</p>
 
-<nav class="menu">
-    <a class="tile primary" routerLink="/test">
-        <span class="icon" aria-hidden="true">📝</span>
-        <span class="text">
-            <span class="label">Почати іспит</span>
-            <span class="hint">{{ examSize }} питань · {{ examMinutes }} хвилин</span>
-        </span>
+<div class="grid">
+    <a class="exam" routerLink="/test">
+        <span class="exam-title">Іспит</span>
+        <span class="exam-facts">{{ examSize }} питань за {{ examMinutes }} хвилин, не&nbsp;більше&nbsp;{{ maxMistakes }}&nbsp;помилок</span>
+
+        <app-road-line [marks]="examMarks()" />
+        @if (lastExam(); as last) {
+            <span class="exam-last">Минулого разу: {{ last.correct }} з {{ last.total }}, {{ last.passed ? 'складено' : 'не складено' }}</span>
+        }
+
+        <span class="exam-start">Почати іспит <app-icon name="arrow-right" /></span>
     </a>
+
+    @if (current(); as topic) {
+        <a class="tile wide" [routerLink]="['/category', topic.id]">
+            <span class="text">
+                <span class="label">Продовжити тему</span>
+                <span class="hint">{{ topic.name }}</span>
+                <span class="meter" aria-hidden="true"><span [style.width.%]="(topic.answered / topic.total) * 100"></span></span>
+            </span>
+            <span class="number">{{ topic.answered }}<small>/{{ topic.total }}</small></span>
+        </a>
+    }
+
+    @if (mistakesCount()) {
+        <a class="tile" routerLink="/mistakes">
+            <app-icon name="repeat" />
+            <span class="text">
+                <span class="label">Робота над помилками</span>
+                <span class="hint">{{ mistakesText() }} для повторення</span>
+            </span>
+            <app-icon class="go" name="chevron-right" />
+        </a>
+    } @else {
+        <div class="tile idle">
+            <app-icon name="check" />
+            <span class="text">
+                <span class="label">Помилок немає 🌞</span>
+                <span class="hint">Питання з помилками зʼявляться тут</span>
+            </span>
+        </div>
+    }
+
     <a class="tile" routerLink="/category-list">
-        <span class="icon" aria-hidden="true">📚</span>
+        <app-icon name="book" />
         <span class="text">
             <span class="label">Тести по темах</span>
-            <span class="hint">Усі питання за розділами</span>
+            <span class="hint">{{ topicsText }} з поясненнями</span>
         </span>
+        <app-icon class="go" name="chevron-right" />
     </a>
-    <a class="tile" [routerLink]="mistakesCount() ? '/mistakes' : null" [class.disabled]="!mistakesCount()"
-        [attr.aria-disabled]="!mistakesCount()">
-        <span class="icon" aria-hidden="true">🎯</span>
-        <span class="text">
-            <span class="label">Робота над помилками</span>
-            <span class="hint">
-                @if (mistakesCount()) {
-                    Питань для повторення: {{ mistakesCount() }}
-                } @else {
-                    Помилок немає 🌞
-                }
-            </span>
-        </span>
-        @if (mistakesCount()) {
-            <span class="badge">{{ mistakesCount() }}</span>
-        }
-    </a>
-    <a class="tile" routerLink="/result">
-        <span class="icon" aria-hidden="true">📊</span>
-        <span class="text">
-            <span class="label">Мої результати</span>
-            <span class="hint">Історія спроб</span>
-        </span>
-    </a>
-</nav>
+</div>
