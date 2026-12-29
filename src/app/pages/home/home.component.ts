@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EXAM_MINUTES, EXAM_SIZE } from '@app/core/utils/test.utils';
-import { TestsState } from '@app/core/storages/tests/tests.state';
+import { selectMistakes } from '@app/core/storages/answers/answers.state';
 import { Store } from '@ngxs/store';
 
 @Component({
@@ -14,7 +14,7 @@ import { Store } from '@ngxs/store';
 export class HomeComponent {
   private readonly store = inject(Store);
 
-  private readonly mistakes = this.store.selectSignal(TestsState.getMistakes);
+  private readonly mistakes = this.store.selectSignal(selectMistakes);
 
   public readonly mistakesCount = computed(() => this.mistakes().length);
 

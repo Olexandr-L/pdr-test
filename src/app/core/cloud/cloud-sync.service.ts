@@ -2,7 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { combineLatest, Subscription } from 'rxjs';
 import type { TestData } from '../interfaces/questions.interfaces';
-import { PersistedData, sanitizeProgress, sanitizeTests } from '../persistence/persisted-data';
+import { AnswerMap, PersistedData, sanitizeAnswerLog, sanitizeProgress, sanitizeTests } from '../persistence/persisted-data';
+import { AnswersState } from '../storages/answers/answers.state';
 import { ProgressState } from '../storages/progress/progress.state';
 import { TestsState } from '../storages/tests/tests.state';
 import { CloudActions } from './cloud.actions';
@@ -107,7 +108,7 @@ function dropLegacyBackups() {
 }
 
 /**
- * Keeps results and topic progress in Firestore, under the signed-in Google account.
+ * Keeps results, topic progress and the answer log in Firestore, under the signed-in Google account.
  *
  * The local store stays the source of truth for the app; the cloud is merged into it
  * (results are only added, topic runs: the newer wins) and gets whatever it is missing.
@@ -189,9 +190,10 @@ export class CloudSyncService {
     private startSession(client: CloudClient, uid: string): () => void {
         const cloudTests = new Map<number, TestData>();
         let cloudProgress: Record<number, CloudProgress> = {};
-        const latest: { tests?: SnapshotInfo<unknown>; progress?: SnapshotInfo<unknown> } = {};
+        let cloudAnswers: AnswerMap = {};
+        const latest: Partial<Record<'tests' | 'progress' | 'answers', SnapshotInfo<unknown>>> = {};
         /** A snapshot from the server (not only the cache) arrived; before that "empty" means "unknown". */
-        const fromServer = { tests: false, progress: false };
+        const fromServer = { tests: false, progress: false, answers: false };
         /** Local topics at the last check, to notice a run that was finished or removed. */
         let knownTopics: Set<number> | null = null;
         const removedTopics = new Set<number>();
@@ -204,8 +206,10 @@ export class CloudSyncService {
         const local = (): PersistedData => ({
             tests: this.store.selectSnapshot(TestsState.getAllTests),
             progress: this.store.selectSnapshot(ProgressState.getAll),
+            answers: this.store.selectSnapshot(AnswersState.getAll),
         });
-        const ready = () => fromServer.tests && fromServer.progress;
+        const ready = () => fromServer.tests && fromServer.progress && fromServer.answers;
+        const snapshots = () => [latest.tests, latest.progress, latest.answers];
 
         const updateStatus = () => {
             if (stopped) {
@@ -215,9 +219,9 @@ export class CloudSyncService {
                 this._status.set('error');
             } else if (!ready()) {
                 this._status.set('syncing');
-            } else if (latest.tests?.fromCache || latest.progress?.fromCache) {
+            } else if (snapshots().some((info) => info?.fromCache)) {
                 this._status.set('offline');
-            } else if (pushing || latest.tests?.hasPendingWrites || latest.progress?.hasPendingWrites) {
+            } else if (pushing || snapshots().some((info) => info?.hasPendingWrites)) {
                 this._status.set('syncing');
             } else {
                 this._status.set('synced');
@@ -246,8 +250,14 @@ export class CloudSyncService {
                 pushAgain = true;
                 return;
             }
-            const pushes = pendingPushes(local(), new Set(cloudTests.keys()), cloudProgress, removedTopics);
-            if (!pushes.tests.length && !pushes.progress.length) {
+            const pushes = pendingPushes(
+                local(),
+                new Set(cloudTests.keys()),
+                cloudProgress,
+                removedTopics,
+                cloudAnswers,
+            );
+            if (!pushes.tests.length && !pushes.progress.length && !pushes.answers.length) {
                 return;
             }
 
@@ -255,7 +265,7 @@ export class CloudSyncService {
             updateStatus();
             try {
                 // Offline, this waits until the server is reached; the snapshots already show the writes.
-                await client.write(uid, pushes.tests, pushes.progress);
+                await client.write(uid, pushes.tests, pushes.progress, pushes.answers);
                 pushes.progress.filter(isTombstone).forEach(({ categoryId }) => removedTopics.delete(categoryId));
                 failed = false;
                 this._error.set(null);
@@ -279,7 +289,7 @@ export class CloudSyncService {
                 updateStatus();
                 return;
             }
-            const merged = mergeCloudIntoLocal(local(), cloudTests.values(), cloudProgress);
+            const merged = mergeCloudIntoLocal(local(), cloudTests.values(), cloudProgress, cloudAnswers);
             if (merged) {
                 this.store.dispatch(new CloudActions.Merge(merged));
             }
@@ -318,9 +328,21 @@ export class CloudSyncService {
             onError,
         );
 
+        const stopAnswers = client.watchAnswers(
+            uid,
+            (info) => {
+                cloudAnswers = sanitizeAnswerLog(info.items);
+                latest.answers = info;
+                fromServer.answers ||= !info.fromCache;
+                onCloud();
+            },
+            onError,
+        );
+
         const localChanges: Subscription = combineLatest([
             this.store.select(TestsState.getAllTests),
             this.store.select(ProgressState.getAll),
+            this.store.select(AnswersState.getAll),
         ]).subscribe(() => {
             if (!knownTopics) {
                 return;
@@ -347,6 +369,7 @@ export class CloudSyncService {
             stopped = true;
             stopTests();
             stopProgress();
+            stopAnswers();
             localChanges.unsubscribe();
             document.removeEventListener('visibilitychange', onHidden);
             if (pushTimer) {

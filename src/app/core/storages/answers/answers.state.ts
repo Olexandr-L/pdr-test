@@ -1,0 +1,49 @@
+import { Injectable } from '@angular/core';
+import { TestData } from '@app/core/interfaces/questions.interfaces';
+import { CloudActions } from '@app/core/cloud/cloud.actions';
+import { answerKey, type AnswerMap } from '@app/core/persistence/persisted-data';
+import { getMistakeRefs } from '@app/core/utils/test.utils';
+import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
+import { TestsState } from '../tests/tests.state';
+import { AnswersActions } from './answers.action';
+
+/**
+ * The latest answer to each question (key: "categoryId:questionId"), recorded as soon as it is
+ * given, so "Робота над помилками" is up to date without finishing the run.
+ */
+@State<AnswerMap>({
+    name: 'answers',
+    defaults: {},
+})
+@Injectable()
+export class AnswersState {
+    @Selector()
+    static getAll(state: AnswerMap) {
+        return state;
+    }
+
+    @Action(AnswersActions.Record)
+    record({ getState, setState }: StateContext<AnswerMap>, { answer }: AnswersActions.Record) {
+        const key = answerKey(answer.categoryId, answer.questionId);
+        const current = getState()[key];
+        if (current && current.answeredAt > answer.answeredAt) {
+            return;
+        }
+        setState({ ...getState(), [key]: answer });
+    }
+
+    @Action(CloudActions.Merge)
+    merge({ setState }: StateContext<AnswerMap>, { data }: CloudActions.Merge) {
+        if (data.answers) {
+            setState(data.answers);
+        }
+    }
+}
+
+/**
+ * Questions whose latest answer is wrong. Latest by time, across this log and the results history
+ * (data from before the log has only the history).
+ */
+export const selectMistakes = createSelector([TestsState, AnswersState], (tests: TestData[], answers: AnswerMap) =>
+    getMistakeRefs(tests, Object.values(answers)),
+);

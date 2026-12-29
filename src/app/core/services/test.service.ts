@@ -6,7 +6,8 @@ import { Store } from '@ngxs/store';
 import { QuestionsState } from '../storages/questions/questions.state';
 import { QuestionsActions } from '../storages/questions/questions.action';
 import { TestsActions } from '../storages/tests/tests.action';
-import { TestsState } from '../storages/tests/tests.state';
+import { selectMistakes } from '../storages/answers/answers.state';
+import { AnswersActions } from '../storages/answers/answers.action';
 import { Router } from '@angular/router';
 import { countMistakes, EXAM_MAX_MISTAKES, EXAM_SIZE, isAnswered, isExamMode, shuffle } from '../utils/test.utils';
 
@@ -57,18 +58,27 @@ export class TestService {
             return;
         }
 
+        const userAnswer: UserAnswer = {
+            questionId: question.id,
+            categoryId: question.category,
+            answerIndex: answer,
+            isCorrect: question.answer === answer,
+            answeredAt: Date.now(),
+        };
+
         this._answers.update(answers => {
             const updatedAnswers = [...answers];
-
-            updatedAnswers[index] = {
-                questionId: question.id,
-                categoryId: question.category,
-                answerIndex: answer,
-                isCorrect: question.answer === answer,
-            };
-
+            updatedAnswers[index] = userAnswer;
             return updatedAnswers;
         });
+
+        // Right away, in every mode: "Робота над помилками" must not wait for the run to be finished.
+        this.store.dispatch(new AnswersActions.Record({
+            categoryId: userAnswer.categoryId,
+            questionId: userAnswer.questionId,
+            isCorrect: userAnswer.isCorrect,
+            answeredAt: userAnswer.answeredAt!,
+        }));
 
         if (this.isExam() && countMistakes(this._answers()) > EXAM_MAX_MISTAKES) {
             this.finishTest();
@@ -311,7 +321,7 @@ export class TestService {
             case 'learning':
                 return shuffle(byCategory());
             case 'mistakes': {
-                const refs = this.store.selectSnapshot(TestsState.getMistakes);
+                const refs = this.store.selectSnapshot(selectMistakes);
                 return shuffle(this.store.selectSnapshot(QuestionsState.getByRefs(refs)));
             }
         }

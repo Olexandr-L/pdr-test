@@ -1,5 +1,6 @@
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { STORAGE_ENGINE, withNgxsStoragePlugin } from '@ngxs/storage-plugin';
+import { AnswersState } from '../storages/answers/answers.state';
 import { ProgressState } from '../storages/progress/progress.state';
 import { TestsState } from '../storages/tests/tests.state';
 import { parseJson, sanitize } from './persisted-data';
@@ -24,7 +25,7 @@ function serialize(value: unknown): string {
 }
 
 /**
- * Persists results and topic progress.
+ * Persists results, topic progress and the answer log.
  *
  * Reading never fails: a value that cannot be parsed or has a wrong shape becomes the default
  * (or keeps its valid records) instead of the plugin's `{}`, which broke the results list.
@@ -33,7 +34,7 @@ function serialize(value: unknown): string {
 export function withPersistence(): EnvironmentProviders {
     return makeEnvironmentProviders([
         withNgxsStoragePlugin({
-            keys: [TestsState, ProgressState],
+            keys: [TestsState, ProgressState, AnswersState],
             serialize,
             deserialize: parseJson,
             afterDeserialize: (value: unknown, key: string) => sanitize(key, value),

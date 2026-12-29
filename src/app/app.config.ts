@@ -7,6 +7,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { QuestionsState } from './core/storages/questions/questions.state';
 import { TestsState } from './core/storages/tests/tests.state';
 import { ProgressState } from './core/storages/progress/progress.state';
+import { AnswersState } from './core/storages/answers/answers.state';
 import { withPersistence } from './core/persistence/storage-plugin.config';
 import { CloudSyncService } from './core/cloud/cloud-sync.service';
 
@@ -15,7 +16,7 @@ export const appConfig: ApplicationConfig = {
         provideBrowserGlobalErrorListeners(),
         provideRouter(routes),
         provideStore(
-            [QuestionsState, TestsState, ProgressState],
+            [QuestionsState, TestsState, ProgressState, AnswersState],
             withPersistence(),
         ),
         provideAppInitializer(() => inject(CloudSyncService).init()),

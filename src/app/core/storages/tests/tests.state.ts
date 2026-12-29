@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import { TestData } from '@app/core/interfaces/questions.interfaces';
 import { Action, createSelector, Selector, State, StateContext } from '@ngxs/store';
 import { TestsActions } from './tests.action';
-import { getMistakeRefs } from '@app/core/utils/test.utils';
 import { CloudActions } from '@app/core/cloud/cloud.actions';
 
 @State<TestData[]>({
@@ -15,11 +14,6 @@ export class TestsState {
     @Selector()
     static getAllTests(state: TestData[]) {
         return state;
-    }
-
-    @Selector()
-    static getMistakes(state: TestData[]) {
-        return getMistakeRefs(state);
     }
 
     static getTestById(id: number) {

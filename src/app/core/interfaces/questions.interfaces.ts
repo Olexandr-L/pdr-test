@@ -29,6 +29,16 @@ export interface UserAnswer {
     categoryId: number;
     answerIndex: number;
     isCorrect: boolean;
+    /** When the answer was given. Missing in answers saved before it was introduced. */
+    answeredAt?: number;
+}
+
+/** The latest answer to a question, recorded the moment it is given, in any mode. */
+export interface AnswerRecord {
+    categoryId: number;
+    questionId: number;
+    isCorrect: boolean;
+    answeredAt: number;
 }
 
 export type TestMode = 'exam' | 'categoryExam' | 'learning' | 'mistakes';

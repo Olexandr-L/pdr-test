@@ -5,6 +5,7 @@
  * Data layout, one document per record (a single document is capped at 1 MiB):
  *   users/{uid}/tests/{testId}         a finished run, never changed
  *   users/{uid}/progress/{categoryId}  an unfinished topic run, or a tombstone
+ *   users/{uid}/answers/{cat}_{q}      the latest answer to a question
  */
 import { FirebaseOptions, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
@@ -17,7 +18,7 @@ import {
     QuerySnapshot,
     writeBatch,
 } from 'firebase/firestore';
-import type { TestData } from '../interfaces/questions.interfaces';
+import type { AnswerRecord, TestData } from '../interfaces/questions.interfaces';
 import type { CloudProgress } from './cloud-merge';
 
 export interface CloudUser {
@@ -33,8 +34,9 @@ export interface SnapshotInfo<T> {
     hasPendingWrites: boolean;
 }
 
-/** Keeps every batch well under Firestore's request size limit (a learning run can be ~100 KB). */
-const BATCH_SIZE = 20;
+/** Firestore allows 500 writes and 10 MiB per batch; a learning run alone can be ~100 KB. */
+const BATCH_MAX_WRITES = 400;
+const BATCH_MAX_CHARS = 2_000_000;
 
 export class CloudClient {
     private readonly app;
@@ -78,24 +80,41 @@ export class CloudClient {
         return this.watch(uid, 'progress', next, error);
     }
 
-    public async write(uid: string, tests: TestData[], progress: CloudProgress[]): Promise<void> {
+    public watchAnswers(uid: string, next: (info: SnapshotInfo<unknown>) => void, error: (e: unknown) => void) {
+        return this.watch(uid, 'answers', next, error);
+    }
+
+    public async write(uid: string, tests: TestData[], progress: CloudProgress[], answers: AnswerRecord[] = []): Promise<void> {
         const writes = [
             ...tests.map((test) => ({ path: ['tests', String(test.id)], data: test })),
             ...progress.map((item) => ({ path: ['progress', String(item.categoryId)], data: item })),
+            ...answers.map((item) => ({ path: ['answers', `${item.categoryId}_${item.questionId}`], data: item })),
         ];
 
-        for (let i = 0; i < writes.length; i += BATCH_SIZE) {
-            const batch = writeBatch(this.db);
-            writes.slice(i, i + BATCH_SIZE).forEach(({ path, data }) =>
-                batch.set(doc(this.db, 'users', uid, ...path), data as object),
-            );
+        let batch = writeBatch(this.db);
+        let count = 0;
+        let chars = 0;
+
+        for (const { path, data } of writes) {
+            const size = JSON.stringify(data).length;
+            if (count > 0 && (count >= BATCH_MAX_WRITES || chars + size > BATCH_MAX_CHARS)) {
+                await batch.commit();
+                batch = writeBatch(this.db);
+                count = 0;
+                chars = 0;
+            }
+            batch.set(doc(this.db, 'users', uid, ...path), data as object);
+            count++;
+            chars += size;
+        }
+        if (count > 0) {
             await batch.commit();
         }
     }
 
     private watch(
         uid: string,
-        name: 'tests' | 'progress',
+        name: 'tests' | 'progress' | 'answers',
         next: (info: SnapshotInfo<unknown>) => void,
         error: (e: unknown) => void,
     ): () => void {

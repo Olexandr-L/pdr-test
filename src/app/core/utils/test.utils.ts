@@ -1,4 +1,4 @@
-import { QuestionRef, TestData, TestMode, UserAnswer } from '../interfaces/questions.interfaces';
+import { AnswerRecord, QuestionRef, TestData, TestMode, UserAnswer } from '../interfaces/questions.interfaces';
 
 export const EXAM_SIZE = 20;
 export const EXAM_MINUTES = 20;
@@ -56,26 +56,36 @@ export function summarizeTest(test: TestData): TestSummary {
 const refKey = (categoryId: number, questionId: number) => `${categoryId}:${questionId}`;
 
 /**
- * The mistakes list is derived from history: a question is included if the latest answer
- * to it (in any mode) was wrong. Skipped questions are not counted.
+ * A question is a mistake if the latest answer to it (in any mode) was wrong; skipped questions
+ * do not count. Answers come from the finished runs and from `log`, the answers recorded as they
+ * are given, so a wrong answer counts before its run is finished.
+ *
+ * "Latest" is by the time of the answer; answers saved before it was recorded fall back to the
+ * time the run was finished (its id).
  */
-export function getMistakeRefs(tests: TestData[]): QuestionRef[] {
-    const lastResult = new Map<string, { ref: QuestionRef; isCorrect: boolean }>();
+export function getMistakeRefs(tests: TestData[], log: AnswerRecord[] = []): QuestionRef[] {
+    const lastResult = new Map<string, { ref: QuestionRef; isCorrect: boolean; at: number }>();
+
+    const add = (categoryId: number, questionId: number, isCorrect: boolean, at: number) => {
+        const key = refKey(categoryId, questionId);
+        const current = lastResult.get(key);
+        // On a tie the later source wins: the log, then the newer run.
+        if (!current || current.at <= at) {
+            lastResult.set(key, { ref: { categoryId, questionId }, isCorrect, at });
+        }
+    };
 
     [...tests]
         .sort((a, b) => a.id - b.id)
         .forEach((test) => {
             test.answers.forEach((answer) => {
-                if (!isAnswered(answer)) {
-                    return;
+                if (isAnswered(answer)) {
+                    add(answer.categoryId, answer.questionId, answer.isCorrect, answer.answeredAt ?? test.id);
                 }
-                const { categoryId, questionId, isCorrect } = answer;
-                lastResult.set(refKey(categoryId, questionId), {
-                    ref: { categoryId, questionId },
-                    isCorrect,
-                });
             });
         });
+
+    log.forEach(({ categoryId, questionId, isCorrect, answeredAt }) => add(categoryId, questionId, isCorrect, answeredAt));
 
     return [...lastResult.values()].filter(({ isCorrect }) => !isCorrect).map(({ ref }) => ref);
 }

@@ -1,15 +1,22 @@
-import type { TestData, TestProgress, UserAnswer } from '../interfaces/questions.interfaces';
+import type { AnswerRecord, TestData, TestProgress, UserAnswer } from '../interfaces/questions.interfaces';
 
 /** Keys under which the storage plugin keeps the persisted states (the state names). */
 export const TESTS_KEY = 'tests';
 export const PROGRESS_KEY = 'progress';
+export const ANSWERS_KEY = 'answers';
 
 /** Key is the topic id. */
 export type ProgressMap = Record<number, TestProgress>;
 
+/** Key: answerKey(categoryId, questionId). */
+export type AnswerMap = Record<string, AnswerRecord>;
+
+export const answerKey = (categoryId: number, questionId: number) => `${categoryId}:${questionId}`;
+
 export interface PersistedData {
     tests: TestData[];
     progress: ProgressMap;
+    answers: AnswerMap;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -81,12 +88,43 @@ export function sanitizeProgress(value: unknown): ProgressMap {
     return result;
 }
 
+/** Keeps the valid records, keyed consistently. */
+export function sanitizeAnswerLog(value: unknown): AnswerMap {
+    const result: AnswerMap = {};
+    const records = Array.isArray(value) ? value : isObject(value) ? Object.values(value) : [];
+
+    for (const record of records) {
+        if (
+            !isObject(record) ||
+            !isNumber(record['categoryId']) ||
+            !isNumber(record['questionId']) ||
+            !isNumber(record['answeredAt']) ||
+            typeof record['isCorrect'] !== 'boolean'
+        ) {
+            continue;
+        }
+        const answer: AnswerRecord = {
+            categoryId: record['categoryId'],
+            questionId: record['questionId'],
+            isCorrect: record['isCorrect'],
+            answeredAt: record['answeredAt'],
+        };
+        const key = answerKey(answer.categoryId, answer.questionId);
+        if (!result[key] || result[key].answeredAt < answer.answeredAt) {
+            result[key] = answer;
+        }
+    }
+    return result;
+}
+
 export function sanitize(key: string, value: unknown): unknown {
     switch (key) {
         case TESTS_KEY:
             return sanitizeTests(value);
         case PROGRESS_KEY:
             return sanitizeProgress(value);
+        case ANSWERS_KEY:
+            return sanitizeAnswerLog(value);
         default:
             return value;
     }
