@@ -1,0 +1,3 @@
+# Copied to the root of the build. GitHub Pages must serve the files byte for byte: the service worker
+# checks their hashes, and Git on Windows would turn CRLF into LF when the build is committed.
+* -text
